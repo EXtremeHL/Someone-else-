@@ -1,0 +1,269 @@
+"use strict";
+// ===== Estado do jogo, ações, gravação e controlos =====
+const VELS = [1, 3, 10, 30];
+const rato = { x: 0, y: 0, mundo: null, alvo: null, premido: false, toque: false, repetir: 0 };
+const jogo = {
+	gente: [], carros: [], monstros: [], projeteis: [], chao: [], tempo: 16.6, corpo: null, modo: 'vila', pausado: false, vel: 0, telhados: true, espreitar: '', alvo: null, alfa: {}, evento: null, duelo: null, janela: '',
+	get hora() { return this.tempo % 24; },
+	get velocidade() {
+		if (this.pausado || this.janela) return 0;
+		if (concerto) return 1;
+		return this.modo === 'controlar' && (this.corpo.estado !== FAZER || emCombate(this.corpo) || this.duelo) ? 1 : VELS[this.vel];
+	},
+	carroAChegar(p) { return this.carros.some(c => { if (Math.abs(c.v) <= 15) return false; const l = c.local(p), s = Math.sign(c.v); return l.x * s > -30 && l.x * s < 110 && Math.abs(l.y) < 30; }); },
+	passo(dt) { this.tempo += dt / 60; for (const h of this.gente) h.simular(dt); for (const c of this.carros) c.simular(dt); passoCombate(dt); },
+	avancar(dt) { for (let f = dt * this.velocidade; f > 1e-4; f -= 0.1) this.passo(Math.min(f, 0.1)); },
+	entrar(h) { if (this.corpo === h) return; if (this.corpo) this.largarTudo(); this.corpo = h; this.modo = 'observar'; h.pensarT = 0; this.espreitar = ''; mudou(); },
+	largarTudo() { if (this.duelo) fecharDuelo(); if (concerto) acabarConcerto(true); this.corpo.destino = null; this.corpo.largar(); rato.alvo = null; },
+	alternar() {
+		if (!this.corpo) return;
+		if (this.modo === 'observar') { this.modo = 'controlar'; const p = this.corpo.segue; this.corpo.tomar(); if (p) this.corpo.segue = null; } else { this.modo = 'observar'; this.largarTudo(); }
+		mudou();
+	},
+	sair() { if (!this.corpo) return; this.largarTudo(); this.corpo = null; this.modo = 'vila'; this.alvo = null; mudou(); },
+	saltar(n) { const i = this.gente.indexOf(this.corpo), k = this.gente.length; this.entrar(this.gente[i < 0 ? 0 : (i + n + k) % k]); },
+
+	// O que está ao alcance da mão
+	procurarAlvo() {
+		const h = this.corpo; if (!h || this.duelo || concerto) return null;
+		if (h.carro) return { tipo: 'sair', texto: 'Sair do carro', p: h };
+		if (h.estado === FAZER) return { tipo: 'parar', texto: 'Parar', p: h };
+		let m = null, d = Infinity; const ver = (o, x, max, r) => { if (x < max && x < d) { d = x; m = { ...r, o, p: o }; } };
+		if (naCripta(h)) {
+			ver(cripta.entrada, dist(cripta.entrada, h), 42, { tipo: 'subir', texto: 'Voltar à vila' });
+			ver(cripta.saida, dist(cripta.saida, h), 42, { tipo: 'descer', texto: `Descer ao piso ${cripta.piso + 1}` });
+			for (const b of cripta.baus) if (!b.aberto) ver(b, dist(b, h), 50, { tipo: 'bau', texto: 'Abrir a arca' });
+		} else {
+			const ed = edificioEm(h);
+			for (const p of pontos) if (edificioEm(p) === ed && (!p.ocupante || ['palco', 'danca', 'treino'].includes(p.tipo) && !p.ocupante.controlado)) ver(p, dist(p, h), 32, this.acaoDoPonto(p, h));
+			for (const c of this.carros) if (!c.rota) ver(c, Math.max(0, dist(c, h) - 14), 34, { tipo: 'carro', texto: 'Conduzir' });
+		}
+		for (const o of this.gente) if (o !== h && !o.carro && !o.escondida && naCripta(o) === naCripta(h) && edificioEm(o) === edificioEm(h) && !(o.segue === h && m)) ver(o, dist(o, h) * (o.segue === h ? 1.3 : 0.8), 40, { tipo: 'pessoa', texto: 'Falar com ' + o.primeiro });
+		for (const i of this.chao) if (i.item && naCripta(i) === naCripta(h)) ver(i, dist(i, h) * 0.6, 24, { tipo: 'item', texto: 'Apanhar ' + i.item.nome });
+		return m;
+	},
+	acaoDoPonto(p, h) {
+		if (p.tipo === 'ringue') return { tipo: 'ringue', texto: h.arena >= 5 || h.id === 'helena' ? 'Defender o cinto' : `Lutar com ${ADVERSARIOS[Math.min(h.arena, 4)].nome}` };
+		if (p.tipo === 'cripta') return { tipo: 'descer', texto: 'Descer às catacumbas' };
+		if (p.tipo === 'palco') return { tipo: 'palco', texto: 'Dar um concerto' };
+		if (lojas[p.local]) { const meu = lojas[p.local].dono === h.id; if (!meu && !(p.tipo === 'compras' && lojaAberta(p.local))) return { tipo: 'loja', texto: lojas[p.local].dono ? 'Fazer uma oferta' : 'Comprar esta loja' }; if (meu && p.tipo !== 'trabalho') return { tipo: 'loja', texto: 'Gerir a loja' }; if (meu) return { tipo: 'ponto', texto: 'Atender ao balcão' }; }
+		return { tipo: 'ponto', texto: NOMES_PONTO[p.tipo] };
+	},
+	interagir(a = this.procurarAlvo()) {
+		if (this.modo !== 'controlar' || this.pausado || this.janela || !a) return;
+		const h = this.corpo; h.destino = null;
+		switch (a.tipo) {
+			case 'sair': return h.carro.sair();
+			case 'parar': return h.parar();
+			case 'pessoa': return abrirDialogo(a.o);
+			case 'carro': dispensar(h); return a.o.entrar(h);
+			case 'loja': return abrirLoja(edificioEm(a.o));
+			case 'item': return apanhar(h, a.o);
+			case 'bau': return abrirBau(a.o);
+			case 'subir': return sairDaCripta(h);
+			case 'descer': return descer(h, naCripta(h) ? cripta.piso + 1 : 1);
+			case 'ringue': return comecarDuelo(h);
+			case 'palco': { const e = aberto('taberna', this.hora) ? h.energia < 10 ? 'Sem energia não há voz. Vai dormir.' : h.usar(a.o) : 'A taberna só abre às 17:00.'; return e ? avisar(e) : comecarConcerto(h); }
+			default: { const e = h.usar(a.o); if (e) avisar(e); }
+		}
+	},
+};
+const horaTexto = () => { const m = Math.floor(jogo.hora * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const horaCurta = v => Math.floor(v) + ':' + String(Math.round(v % 1 * 60)).padStart(2, '0');
+function mudarDeSitio() { const h = jogo.corpo; if (h) { cam.x = h.x; cam.y = h.y; } $('cortina').classList.remove('abre'); void $('cortina').offsetWidth; $('cortina').classList.add('abre'); rato.alvo = null; if (h) for (const id in EDIFICIOS) jogo.alfa[id] = id === edificioEm(h) ? 0 : 1; }
+
+// --- Gravação neste navegador
+const CHAVE = 'vila-possessao-3d', CAMPOS = ['x', 'y', 'energia', 'comida', 'social', 'dinheiro', 'compras', 'fama', 'arena', 'objetivo', 'concertos', 'nivel', 'xp', 'vida', 'pocoes', 'fundo'], OBJS = ['diario', 'afinidade', 'amor', 'pericias', 'equip', 'mochila', 'galanteio', 'flores'];
+let gravar = true;
+function guardar() {
+	if (!gravar || $('entrada') && !$('entrada').hidden) return;
+	try {
+		const p = pontos.find(q => q.tipo === 'cripta'), gente = jogo.gente.map(h => { const o = { id: h.id, par: h.par, casado: h.casado, sonho: h.sonho }; for (const c of [...CAMPOS, ...OBJS]) o[c] = h[c]; if (naCripta(h)) { o.x = p.x; o.y = p.y + 36; } return o; });
+		localStorage.setItem(CHAVE, JSON.stringify({ v: 1, tempo: jogo.tempo, corpo: jogo.corpo ? jogo.corpo.id : '', modo: jogo.modo, lojas, gente }));
+	} catch (e) { /* sem armazenamento */ }
+}
+function carregar() {
+	try {
+		const s = JSON.parse(localStorage.getItem(CHAVE)); if (!s || s.v !== 1 || !Number.isFinite(s.tempo) || !Array.isArray(s.gente)) return null;
+		for (const o of s.gente) { const h = pessoa(o.id); if (!h || !CAMPOS.every(c => Number.isFinite(o[c])) || !OBJS.every(c => o[c] && typeof o[c] === 'object')) return null; }
+		jogo.tempo = s.tempo;
+		for (const o of s.gente) { const h = pessoa(o.id); for (const c of CAMPOS) h[c] = o[c]; h.par = pessoa(o.par) ? o.par : ''; h.casado = !!o.casado; if (OBJETIVOS[o.sonho]) h.sonho = o.sonho; h.diario = o.diario; h.mochila = o.mochila; h.equip = { arma: null, corpo: null, joia: null, ...o.equip }; for (const c of ['afinidade', 'amor', 'pericias', 'galanteio', 'flores']) Object.assign(h[c], o[c]); if (solidoEm(h.x, h.y)) { const [x, y] = celulaLivre(h); h.x = x * T + 16; h.y = y * T + 16; } }
+		for (const id in lojas) if (s.lojas && s.lojas[id]) { Object.assign(lojas[id], s.lojas[id]); if (lojas[id].dono && pessoa(lojas[id].dono)) empregarNaLoja(pessoa(lojas[id].dono), id); else lojas[id].dono = ''; }
+		return s;
+	} catch (e) { return null; }
+}
+
+// --- Arranque do mundo
+{
+	const d1 = circuito(19.5, 13.5, 21, 13), d2 = circuito(18.5, 12.5, 23, 15), d3 = circuito(41.5, 13.5, 21, 13), P = Math.PI;
+	jogo.carros.push(new Carro('#3a4f6b', { rota: d1, s: 0.1 }), new Carro('#a89a7a', { rota: d1, s: 0.6 }), new Carro('#3d5a3a', { rota: d2, s: 0.3, sentido: -1 }), new Carro('#5a2430', { rota: d3, s: 0.4 }));
+	for (const [x, y, ang, cor] of [[8, 13.5, 0, '#8c2a22'], [41.5, 6, -P / 2, '#b08a34'], [50, 26.5, P, '#4b3a63'], [18.5, 33, P / 2, '#2f6660'], [69, 13.5, 0, '#23242a']]) jogo.carros.push(new Carro(cor, { x: x * T, y: y * T, ang }));
+	jogo.gente = HABITANTES.map(d => new Habitante(d));
+}
+const jogoGuardado = carregar();
+for (const h of jogo.gente) { const cama = pontos.find(p => p.dono === h.id); if (entre(jogo.hora, h.d.deitar, h.d.acordar) && dist(h, cama) < 20) { h.ocupar(cama); h.fazer(cama); } else h.decidir(); }
+for (const id in EDIFICIOS) jogo.alfa[id] = 1;
+if (!jogoGuardado) { for (let i = 0; i < 700; i++) jogo.passo(0.1); for (const h of jogo.gente) h.fala = ''; noticias.length = 0; }
+carros = carros3d(jogo.carros);
+
+// --- Andar por clique: segue o caminho e, à chegada, faz o que se pediu
+const passagem = (a, b) => { const n = Math.ceil(dist(a, b) / 9); for (let i = 1; i <= n; i++) if (!cabe(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n, RAIO)) return false; return true; };
+function irPara(p, depois = null) {
+	const h = jogo.corpo; if (h.carro) return; if (h.estado === FAZER) h.parar();
+	const c = caminho(h, p); if (!c.length) { h.destino = null; return; }
+	const livre = cabe(p.x, p.y, RAIO), f = livre ? { x: p.x, y: p.y } : c[c.length - 1]; if (livre) c[c.length - 1] = f;
+	h.destino = { x: f.x, y: f.y, c, i: 0, depois, preso: 0 };
+}
+function andarParaDestino(h, dt) {
+	const d = h.destino; if (!d) return; if (d.depois && d.depois.perto && d.depois.perto()) { h.destino = null; return d.depois.faz(); }
+	while (d.i + 1 < d.c.length && passagem(h, d.c[d.i + 1])) d.i++;
+	const a = d.c[d.i], k = dist(h, a); if (k < 5) { if (++d.i >= d.c.length) { h.destino = null; if (d.depois && !d.depois.perto) d.depois.faz(); else if (d.depois) d.depois.faz(); } return; }
+	const x = h.x, y = h.y; h.mover(a.x - h.x, a.y - h.y, Math.min(dt, k / 170), true); if (Math.hypot(h.x - x, h.y - y) < 20 * dt) { if ((d.preso += dt) > 0.5) h.destino = null; } else d.preso = 0;
+}
+// Que edifício (com o telhado posto) está debaixo do cursor
+function edificioNoEcra(x, y) {
+	raio.setFromCamera({ x: x / L * 2 - 1, y: 1 - y / A * 2 }, camara); const o = raio.ray.origin, d = raio.ray.direction;
+	for (let a = 4; a > 0; a -= 0.2) { const k = (a - o.y) / d.y, cx = Math.floor(o.x + d.x * k), cz = Math.floor(o.z + d.z * k); if (cx < 0 || cz < 0 || cx >= LARG || cz >= ALT) continue; const id = edif[idx(cx, cz)]; if (id && jogo.alfa[id] > 0.5 && a < edificios3d[id].H + 1) return id; }
+	return '';
+}
+// O telhado que está entre a câmara e quem controlas: fica translúcido
+function telhadoAFrente(h) {
+	const x = h.x * U, z = h.y * U; for (let a = 0.4; a < 4.2; a += 0.25) { const k = (a - 0.3) / DIR.y, cx = Math.floor(x + DIR.x * k), cz = Math.floor(z + DIR.z * k); if (cx < 0 || cz < 0 || cx >= LARG || cz >= ALT) break; const id = edif[idx(cx, cz)]; if (id && a < edificios3d[id].H + 1.3) return id; }
+	return '';
+}
+function gentePerto(x, y, max = 34) {
+	let m = null, d = max; const h = jogo.corpo;
+	for (const o of jogo.gente) { if (o === h || o.carro || o.escondida || h && naCripta(o) !== naCripta(h)) continue; const b = bonecos.get(o); if (!b || !b.raiz.visible) continue; const p = paraEcra(o.x, o.y, 0.8), k = Math.hypot(p.x - x, (p.y - y) * 0.7); if (k < d) { d = k; m = o; } }
+	return m;
+}
+function bestaPerto(x, y, max = 42) {
+	let m = null, d = max; const h = jogo.corpo;
+	for (const o of jogo.monstros) { if (o.vida <= 0 || naCripta(o) !== naCripta(h) || naCripta(o) && !cripta.visto[idx(cel(o.x), cel(o.y))]) continue; const p = paraEcra(o.x, o.y, o.b.chefe ? 1.2 : 0.8), k = Math.hypot(p.x - x, (p.y - y) * 0.7) - (o.b.chefe ? 26 : 0); if (k < d) { d = k; m = o; } }
+	return m;
+}
+const bestaMaisPerto = (h, max) => { let m = null, d = max; for (const o of jogo.monstros) if (o.vida > 0 && naCripta(o) === naCripta(h)) { const k = dist(o, h); if (k < d && aVista(h, o)) { d = k; m = o; } } return m; };
+let etiquetasSaque = []; // retângulos desenhados no quadro anterior: { x, y, w, h, i }
+function olharRato() {
+	rato.alvo = null; if (jogo.modo !== 'controlar' || jogo.janela || rato.toque && !rato.premido) return;
+	const { x, y } = rato, h = jogo.corpo, e = etiquetasSaque.find(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h);
+	if (e) { rato.saque = e.i; return; } rato.saque = null; rato.alvo = bestaPerto(x, y) || (jogo.duelo ? null : gentePerto(x, y, 26)); if (rato.alvo === h) rato.alvo = null;
+}
+function clicar(x, y, segurar) { // clique ou toque no mundo, com alguém controlado
+	const h = jogo.corpo; if (h.carro || h.vida <= 0 || concerto) return; rato.x = x; rato.y = y;
+	if (!segurar) { olharRato(); h.presa = null; }
+	const besta = segurar ? null : bestaPerto(x, y); if (besta) { h.presa = besta; h.destino = null; return; }
+	if (segurar && h.presa) return;
+	if (!segurar && rato.saque) { const i = rato.saque; return irPara(i, { perto: () => dist(i, h) < 26, faz: () => jogo.chao.includes(i) && apanhar(h, i) }); }
+	const o = segurar || jogo.duelo ? null : gentePerto(x, y); if (o) return irPara(o, { perto: () => dist(o, h) < 36 && edificioEm(o) === edificioEm(h), faz: () => abrirDialogo(o) });
+	const ed = naCripta(h) ? '' : edificioNoEcra(x, y); if (ed) { if (segurar && h.destino) return; const [px, py] = portas[ed]; return irPara({ x: px * T + 16, y: (py - 1) * T + 16 }); }
+	const p = paraMundo(x, y); if (!p || !segurar && dist(p, h) < 6) return;
+	if (!segurar && !jogo.duelo) {
+		const perto = (l, r) => l.filter(q => dist(q, p) < r).sort((a, b) => dist(a, p) - dist(b, p))[0], fim = (q, a, r = 30) => irPara(q, { perto: () => dist(q, h) < r, faz: () => jogo.interagir(a()) });
+		if (naCripta(h)) { const b = perto(cripta.baus.filter(q => !q.aberto), 30); if (b) return fim(b, () => ({ tipo: 'bau', o: b }), 48); if (dist(cripta.saida, p) < 26) return fim(cripta.saida, () => ({ tipo: 'descer' })); if (dist(cripta.entrada, p) < 26) return fim(cripta.entrada, () => ({ tipo: 'subir' })); }
+		else {
+			const v = edificioEm(p), q = perto(pontos.filter(a => edificioEm(a) === v), 17); if (q && (v || !['passeio'].includes(q.tipo))) return fim(q, () => ({ ...jogo.acaoDoPonto(q, h), o: q }), 10);
+			const c = perto(jogo.carros.filter(a => !a.rota), 26); if (c) return fim(c, () => ({ tipo: 'carro', o: c }), 46);
+		}
+	}
+	irPara(p);
+}
+function perseguir(h) { // aproxima-se da presa e bate até ela cair
+	const m = h.presa; if (!m) return; if (m.vida <= 0 || !jogo.monstros.includes(m) || h.vida <= 0) { h.presa = null; return; }
+	const k = dist(h, m); if (k < 38 + m.b.raio * 0.8 && (jogo.duelo || aVista(h, m))) { h.destino = null; if (jogo.duelo && jogo.duelo.conta > 0) return; atacar(h, m); }
+	else if (!h.destino || dist(h.destino, m) > 22) irPara(m);
+}
+const mira = h => { if (!rato.toque && rato.dentro) { const m = rato.alvo && rato.alvo.b ? rato.alvo : paraMundo(rato.x, rato.y); if (m) return m; } return bestaMaisPerto(h, 330) || { x: h.x + h.dir.x * 60, y: h.y + h.dir.y * 60 }; };
+function golpe(n) { const h = jogo.corpo; if (jogo.modo !== 'controlar' || jogo.pausado || jogo.janela || concerto) return; usarGolpe(h, n, mira(h)); if (n === 2) h.destino = null; }
+function botaoAcao() { const h = jogo.corpo; if (jogo.modo !== 'controlar' || jogo.janela) return; const m = bestaMaisPerto(h, jogo.duelo ? 200 : 110); if (m) { if (dist(m, h) < 40 + m.b.raio) atacar(h, m); else h.presa = m; } else jogo.interagir(); }
+
+// --- Rato e dedos no mundo
+const dedos = new Map(); let toque = null;
+tela.addEventListener('pointerdown', e => {
+	ligarSom(); rato.toque = e.pointerType !== 'mouse'; rato.x = e.clientX; rato.y = e.clientY; rato.dentro = true; dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { tela.setPointerCapture(e.pointerId); } catch (x) { /* sem captura */ }
+	toque = dedos.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+	if (jogo.modo !== 'controlar' || jogo.pausado || jogo.janela) return;
+	if (e.button === 2) { rato.direito = true; return golpe(1); }
+	if (dedos.size > 1) { rato.premido = false; return; }
+	rato.premido = true; rato.repetir = 0.22; if (e.shiftKey) { rato.parado = true; atacar(jogo.corpo, mira(jogo.corpo)); } else { rato.parado = false; clicar(e.clientX, e.clientY); }
+});
+tela.addEventListener('pointermove', e => {
+	if (e.pointerType === 'mouse' || dedos.size === 1) { rato.x = e.clientX; rato.y = e.clientY; rato.dentro = true; }
+	const d = dedos.get(e.pointerId); if (!d) return; const n = { x: e.clientX, y: e.clientY }; if (toque && dist(toque, n) > 10) toque = null;
+	if (dedos.size === 1 && !toque && !jogo.corpo) { const a = paraMundo(d.x, d.y), b = paraMundo(n.x, n.y); if (a && b) { cam.x += a.x - b.x; cam.y += a.y - b.y; porCamara(0); } }
+	else if (dedos.size === 2) { const o = [...dedos].find(([id]) => id !== e.pointerId)[1]; zoom(Math.max(1, dist(d, o)) / Math.max(1, dist(n, o))); }
+	if (!toque) { d.x = n.x; d.y = n.y; }
+});
+const soltar = e => { if (e.button === 2) rato.direito = false; if (!dedos.delete(e.pointerId)) return; rato.premido = false; rato.parado = false; if (e.type === 'pointerup' && toque && performance.now() - toque.t < 500) tocarVila(e.clientX, e.clientY); toque = null; };
+tela.addEventListener('pointerup', soltar); tela.addEventListener('pointercancel', soltar); tela.addEventListener('pointerleave', () => { rato.dentro = false; });
+function tocarVila(x, y) {
+	if (jogo.modo === 'controlar') return; const m = gentePerto(x, y, 30); if (m) return jogo.entrar(m);
+	if (!jogo.corpo) { const p = paraMundo(x, y), e = edificioNoEcra(x, y) || p && edificioEm(p); jogo.espreitar = e === jogo.espreitar ? '' : e || ''; if (jogo.espreitar && !jogo.gente.some(h => edificioEm(h) === e)) avisar(`${lojas[e] ? nomeDaLoja(e) : nomeLocal(e)}: não está ninguém.`); }
+}
+function zoom(f) { if (jogo.corpo) cam.alvoH = limitar(cam.alvoH * f, 10, 34); else cam.alvoD = limitar(cam.alvoD * f, 18, 74); }
+tela.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0011)); }, { passive: false });
+for (const t of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (!e.target.closest('.rola')) e.preventDefault(); }, { passive: false });
+
+// --- Joystick
+const joy = { id: null, x: 0, y: 0 };
+const moverJoy = e => { const r = $('joy').getBoundingClientRect(), R = r.width / 2 - 12; let x = (e.clientX - r.left - r.width / 2) / R, y = (e.clientY - r.top - r.height / 2) / R; const k = Math.hypot(x, y); if (k > 1) { x /= k; y /= k; } joy.x = k < 0.12 ? 0 : x; joy.y = k < 0.12 ? 0 : y; $('joy').firstElementChild.style.transform = `translate(${x * R * 0.72}px,${y * R * 0.72}px)`; };
+function largarJoy() { joy.id = null; joy.x = joy.y = 0; $('joy').firstElementChild.style.transform = ''; }
+$('joy').addEventListener('pointerdown', e => { e.preventDefault(); ligarSom(); rato.toque = true; joy.id = e.pointerId; try { $('joy').setPointerCapture(e.pointerId); } catch (x) { /* sem captura */ } moverJoy(e); });
+$('joy').addEventListener('pointermove', e => { if (e.pointerId === joy.id) moverJoy(e); });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joy').addEventListener(t, e => { if (e.pointerId === joy.id) largarJoy(); });
+
+// --- Teclado
+const teclas = new Set();
+const pausar = () => { jogo.pausado = !jogo.pausado; atualizar(); };
+const velocidade = i => { jogo.vel = i; jogo.pausado = false; if (jogo.modo === 'controlar' && i && jogo.velocidade !== VELS[i]) avisar('A controlar, o tempo corre a 1x. Acelera a dormir, a trabalhar ou a treinar.'); atualizar(); };
+const verTelhados = () => { jogo.telhados = !jogo.telhados; $('telhados').textContent = jogo.telhados ? 'Abrir telhados' : 'Fechar telhados'; };
+addEventListener('keydown', e => {
+	if (e.ctrlKey || e.metaKey || e.altKey) return; ligarSom();
+	if (!$('entrada').hidden) return;
+	if (concerto) { const i = PISTAS.findIndex(p => p.includes(e.code)); if (i >= 0) { e.preventDefault(); if (!e.repeat) cantar(i); } else if (e.code === 'Escape') acabarConcerto(true); return; }
+	if (jogo.janela) { if (e.code === 'Escape' || e.code === { mochila: 'KeyI', vida: 'KeyC' }[jogo.janela]) { e.preventDefault(); fecharJanela(); } else if (jogo.janela === 'dialogo' && /^Digit[1-9]$/.test(e.code)) { const b = $('opcoes').children[+e.code[5] - 1]; if (b) b.click(); } return; }
+	teclas.add(e.code); const ctrl = jogo.modo === 'controlar';
+	const f = { Tab: () => jogo.alternar(), Escape: () => jogo.sair(), KeyE: () => jogo.interagir(), KeyF: botaoAcao, KeyQ: () => ctrl && beberPocao(jogo.corpo), KeyI: () => ctrl && abrirMochila(), KeyC: () => jogo.corpo && abrirVida(), KeyG: () => ctrl && edificioEm(jogo.corpo) === jogo.corpo.d.loja && jogo.corpo.d.loja && abrirLoja(jogo.corpo.d.loja), Space: pausar, KeyN: () => jogo.saltar(1), KeyB: () => jogo.saltar(-1), KeyT: verTelhados, KeyH: () => abrirJanela('ajuda'), KeyM: () => { mudarMudo(); atualizar(); } }[e.code]
+		|| (/^Digit[1-4]$/.test(e.code) ? () => ctrl && jogo.corpo.estado !== FAZER ? golpe(+e.code[5] - 1) : velocidade(+e.code[5] - 1) : null);
+	if (e.code === 'Tab' && !jogo.corpo) return; if (e.code === 'Space' && e.target.closest?.('button')) e.target.blur();
+	if (f) { e.preventDefault(); if (!e.repeat) f(); } else if (e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => teclas.delete(e.code)); addEventListener('blur', () => { teclas.clear(); largarJoy(); rato.premido = rato.direito = false; });
+const eixo = (a, b, c, d) => (teclas.has(a) || teclas.has(b) ? 1 : 0) - (teclas.has(c) || teclas.has(d) ? 1 : 0);
+
+// --- Ciclo principal
+let antes = 0, uiT = 0, gravarT = 10, lento = 0, objT = 1, erroVisto = false;
+function quadro(agora) {
+	requestAnimationFrame(quadro); const real = (agora - antes) / 1000 || 0, dt = Math.min(0.1, real); antes = agora;
+	if (porMedir) { porMedir = false; dimensionar(); }
+	atualizarMundo(dt); desenharCena(dt, agora); desenharSobre(agora, dt);
+	// aparelho lento: baixa a resolução aos poucos
+	if (!document.hidden && real > 0.034 && real < 0.5) lento += real; else lento = Math.max(0, lento - real * 1.5);
+	if (lento > 2.5 && escalaRes > 0.5) { lento = 0; escalaRes *= 0.8; porMedir = true; }
+}
+function atualizarMundo(dt) {
+	const kx = eixo('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft'), ky = eixo('KeyS', 'ArrowDown', 'KeyW', 'ArrowUp'), h = jogo.corpo, r = Math.SQRT1_2;
+	const jx = joy.x || kx, jy = joy.y || ky, vx = (jx + jy) * r, vy = (jy - jx) * r; // o ecrã está rodado 45 graus em relação ao mapa
+	if (jogo.velocidade > 0) {
+		if (jogo.modo === 'controlar' && !concerto) {
+			olharRato(); const parado = jogo.duelo && (jogo.duelo.conta > 0 || jogo.duelo.fim);
+			if (h.carro) joy.x || joy.y || kx || ky ? h.carro.conduzirPara(vx, vy, dt) : rato.premido && paraMundo(rato.x, rato.y) ? (p => h.carro.conduzirPara((p.x - h.x) / 120, (p.y - h.y) / 120, dt))(paraMundo(rato.x, rato.y)) : h.carro.conduzir(0, 0, dt);
+			else if (!parado) {
+				if (vx || vy) { h.destino = h.presa = null; h.mover(vx, vy, dt, !(teclas.has('ShiftLeft') || teclas.has('ShiftRight')) && Math.hypot(jx, jy) > 0.75); }
+				else if (h.estado !== FAZER) { perseguir(h); andarParaDestino(h, dt); }
+				if (rato.premido && (rato.repetir -= dt) <= 0) { rato.repetir = 0.16; if (rato.parado) atacar(h, mira(h)); else if (h.presa || rato.alvo && rato.alvo.b) h.presa = h.presa || rato.alvo; else if (!(h.destino && h.destino.depois) && h.estado !== FAZER && !rato.toque) clicar(rato.x, rato.y, true); }
+				if (rato.direito && !(h.recarga.fogo > 0) && h.mana >= GOLPES[1].mana) golpe(1);
+			} else { h.destino = null; }
+		}
+		const andou = h && h.controlado && h.anda, corre = h && h.corre; if (h) h.anda = false; const marca = andou; jogo.avancar(dt); if (marca && jogo.corpo === h && h.controlado) { h.anda = true; h.corre = corre; }
+		for (const o of jogo.gente) o.pensar(dt); diaDasLojas(); if (h && h.controlado && (objT -= dt) <= 0) { objT = 0.6; verObjetivo(h); }
+	}
+	if (concerto) passoConcerto(dt);
+	if (jogo.modo === 'controlar') jogo.alvo = jogo.procurarAlvo();
+	const k = 1 - Math.exp(-7 * dt), c = zonaLivre();
+	if (h) { const lx = h.x, ly = h.y; cam.x += (lx - cam.x) * k; cam.y += (ly - cam.y) * k; cam.d += (cam.alvoH * (h.carro ? 1.45 : jogo.modo === 'observar' ? 1.12 : concerto ? 0.86 : 1) - cam.d) * k * 0.6; }
+	else { if ($('entrada').hidden) { cam.x = limitar(cam.x + vx * 22 * cam.d * dt, 0, LARG * T); cam.y = limitar(cam.y + vy * 22 * cam.d * dt, 0, ALT * T); cam.d += (cam.alvoD - cam.d) * k; } else { const t = performance.now() / 1000; cam.x = (35 + Math.sin(t * 0.05) * 7) * T; cam.y = (19 + Math.cos(t * 0.06) * 3) * T; cam.d = 25; } }
+	cam.dx += (c.x - L / 2 - cam.dx) * k; cam.dy += (c.y - A / 2 - cam.dy) * k;
+	const meu = h ? edificioEm(h) : jogo.espreitar, tapa = h && !naCripta(h) && !meu ? telhadoAFrente(h) : ''; for (const id in EDIFICIOS) jogo.alfa[id] = aproximar(jogo.alfa[id], id === meu ? 0 : id === tapa ? 0.3 : jogo.telhados ? 1 : 0, dt * 4);
+	passoAvisos(dt); if ((uiT -= dt) <= 0) { uiT = 0.1; atualizar(); } if ((gravarT -= dt) <= 0) { gravarT = 8; guardar(); ajustarAmbiente(!!h && naCripta(h), fatorNoite(jogo.hora)); }
+}
