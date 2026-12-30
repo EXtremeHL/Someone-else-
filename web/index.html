@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Vila Possessão</title>
+<meta name="claude:search" content="Jogo de simulação de uma vila vista de cima, em português. Entras na cabeça de um dos 12 habitantes para ver a vida dele em modo automático, com pensamentos, necessidades e diário, ou assumes o controlo: andas, conversas, trabalhas e conduzes carros. Joga-se no telemóvel com joystick ou no computador com teclado. Parecido com The Sims e com um GTA pacífico visto de cima.">
+<style>
+:root{--papel:#fff5e1;--tinta:#2c2233;--suave:#6d5f70;--linha:#e6d6b8;--ver:#1c7470;--mandar:#cf4526;--modo:var(--ver);
+--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#6b995c}
+body{position:fixed;inset:0;color:var(--tinta);font:15px/1.35 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;
+touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body[data-modo=controlar]{--modo:var(--mandar)}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:700;color:inherit;min-height:44px;border:0;border-radius:12px;padding:0 14px;background:#f1e2c4;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:3px solid var(--modo);outline-offset:2px}
+button.forte{background:var(--modo);color:#fff}
+.cartao{position:absolute;background:var(--papel);border-radius:18px;box-shadow:0 3px 0 #0003,0 8px 24px #0003}
+#tela{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#vinheta{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;box-shadow:inset 0 0 90px 18px var(--modo)}
+body:not([data-modo=vila]) #vinheta{opacity:.75}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-modo="vila">
+<canvas id="tela" aria-label="Vila vista de cima"></canvas>
+<div id="vinheta"></div>
+
+<style>
+#topo{top:calc(var(--t) + 8px);left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;max-width:440px}
+#relogio{flex:1;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+#relogio b{display:block;font-size:21px}#relogio span{font-size:13px;color:var(--suave)}
+#topo button{padding:0;width:42px;background:none;font-size:14px}
+#topo button[aria-pressed=true]{background:var(--modo);color:#fff}
+</style>
+<header id="topo" class="cartao">
+  <div id="relogio"><b id="hora">07:00</b><span id="dia">Dia 1</span></div>
+  <button id="pausa" aria-pressed="false" aria-label="Pausa"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M2 1h4v12H2zM8 1h4v12H8z"/></svg></button>
+  <button class="vel" aria-pressed="true">1x</button><button class="vel" aria-pressed="false">3x</button><button class="vel" aria-pressed="false">10x</button><button class="vel" aria-pressed="false">30x</button>
+  <button id="abrir-ajuda" aria-label="Ajuda">?</button>
+</header>
+
+<style>
+#lista{left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);bottom:calc(var(--b) + 8px);padding:10px 0 10px}
+#lista header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px 8px 14px}
+#lista h2{margin:0;font-size:17px}
+#lista header button{font-size:14px;min-height:44px}
+#pessoas{display:flex;gap:8px;overflow-x:auto;padding:0 12px 2px;touch-action:pan-x;overscroll-behavior:contain;scrollbar-width:none}
+#pessoas button{flex:none;width:158px;display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;min-height:60px}
+#pessoas canvas{width:36px;height:44px;flex:none}
+#pessoas b{display:block}#pessoas small{display:block;font-size:13px;font-weight:500;line-height:1.2;color:var(--suave);max-height:2.4em;overflow:hidden}
+</style>
+<section id="lista" class="cartao">
+  <header><h2>Em que cabeça entras?</h2><button id="telhados" aria-pressed="true">Abrir telhados</button></header>
+  <div id="pessoas"></div>
+</section>
+
+<style>
+#ficha{left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);bottom:calc(var(--b) + 8px);padding:12px 14px;border-top:5px solid var(--modo)}
+#ficha header{display:flex;gap:10px;align-items:center}
+#retrato{width:44px;height:54px;flex:none}
+#ficha h2{margin:0;font-size:20px;line-height:1.15}#ficha p{margin:0}
+#quem,#porque,#amigos{font-size:14px;color:var(--suave)}
+#que{font-weight:700;margin-top:6px!important}
+#barras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+#barras div{font-size:13px;font-weight:700}
+#barras i{display:block;height:9px;border-radius:9px;background:#e6d6b8;margin-top:3px;overflow:hidden}
+#barras i::before{content:"";display:block;height:100%;width:calc(var(--v)*1%);background:var(--c);border-radius:9px}
+#mais{border-top:1px solid var(--linha);margin-top:4px;padding:8px 0;max-height:26vh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#diario{margin:6px 0 0;padding:0;list-style:none;font-size:14px;font-variant-numeric:tabular-nums}
+#ficha nav{display:flex;gap:6px}#ficha nav button{flex:1;padding:0 6px}#ficha nav .forte{flex:1.5}
+body[data-modo=controlar] #ficha{bottom:auto;top:calc(var(--t) + 70px);max-width:440px;padding:8px 12px;border-top:0;border-left:5px solid var(--modo)}
+body[data-modo=controlar] :is(#ficha nav,#mais,#quem,#porque){display:none}
+body[data-modo=controlar] #retrato{width:32px;height:40px}
+body[data-modo=controlar] #ficha h2{font-size:16px}
+body[data-modo=controlar] #que{margin:0!important;font-size:14px;font-weight:500}
+body[data-modo=controlar] #barras{margin:6px 0 0}
+</style>
+<section id="ficha" class="cartao" hidden>
+  <header><canvas id="retrato"></canvas><div><h2 id="nome"></h2><p id="quem"></p><p id="que"></p></div></header>
+  <p id="porque"></p>
+  <div id="barras"><div>Energia<i id="energia"></i></div><div>Comida<i id="comida"></i></div><div>Social<i id="social"></i></div></div>
+  <div id="mais" hidden><p id="amigos"></p><ul id="diario"></ul></div>
+  <nav><button id="controlar" class="forte">Controlar</button><button id="ver-mais" aria-expanded="false">Diário</button><button id="seguinte">Seguinte</button><button id="sair">Sair</button></nav>
+</section>
+
+<style>
+#comandos{position:absolute;left:calc(var(--l) + 18px);right:calc(var(--r) + 18px);bottom:calc(var(--b) + 22px);display:flex;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+#comandos>*{pointer-events:auto}
+#joy{width:132px;height:132px;flex:none;border-radius:50%;background:#fff5e1b8;border:3px solid var(--papel);box-shadow:0 3px 12px #0004;position:relative;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--mandar);box-shadow:0 3px 0 #0003;pointer-events:none}
+#largar-sair{display:grid;gap:8px}
+#largar-sair button{background:var(--papel);box-shadow:0 3px 0 #0003;padding:0 12px}
+#acao{width:108px;height:108px;flex:none;border-radius:50%;padding:8px;line-height:1.15;background:var(--mandar);color:#fff;box-shadow:0 4px 0 #0004;touch-action:none}
+#acao:disabled{background:#fff5e1b8;color:var(--suave);font-weight:500}
+</style>
+<div id="comandos" hidden>
+  <div id="joy" role="application" aria-label="Joystick para andar"><i></i></div>
+  <div id="largar-sair"><button id="largar">Largar</button><button id="sair2">Sair</button></div>
+  <button id="acao" disabled>Nada aqui perto</button>
+</div>
+
+<style>
+#aviso{position:absolute;left:50%;top:calc(var(--t) + 190px);transform:translateX(-50%);width:max-content;max-width:86vw;padding:10px 16px;border-radius:14px;background:var(--tinta);color:var(--papel);font-weight:700;text-align:center;pointer-events:none}
+#ajuda{position:absolute;inset:0;display:grid;place-items:center;padding:calc(var(--t) + 12px) 14px calc(var(--b) + 12px);background:#2c223366}
+#ajuda div{position:static;max-width:430px;max-height:100%;overflow-y:auto;touch-action:pan-y;padding:22px 20px}
+#ajuda h1{margin:0 0 6px;font-size:34px;line-height:1.05}
+#ajuda p{margin:0 0 12px}#ajuda ul{margin:0 0 14px;padding-left:18px}#ajuda li{margin-bottom:6px}
+#ajuda small{display:block;font-size:13px;color:var(--suave);margin-bottom:14px}
+#ajuda button{width:100%;min-height:50px;font-size:17px}#recomecar{margin-top:8px}
+@media (hover:none){.teclado{display:none!important}}
+@media (max-width:359px){
+#topo{gap:1px}#topo button{width:35px}#relogio b{font-size:18px}
+#ficha nav button{font-size:13px;padding:0 2px}
+#comandos{left:calc(var(--l) + 10px);right:calc(var(--r) + 10px);gap:6px}#joy{width:116px;height:116px}#acao{width:92px;height:92px;font-size:14px}
+}
+/* Ecrã largo ou deitado: os painéis passam para a coluna da esquerda. */
+@media (min-width:700px){
+#topo{right:auto;width:340px}
+#lista,#ficha{right:auto;width:340px;bottom:auto;top:calc(var(--t) + 70px);max-height:calc(100% - var(--t) - var(--b) - 80px);overflow-y:auto;touch-action:pan-y}
+#pessoas{flex-direction:column;overflow:visible;touch-action:pan-y}#pessoas button{width:100%;min-height:50px;padding:2px 8px}
+#mais{max-height:none}#aviso{top:calc(var(--t) + 20px);left:calc(50% + 170px)}
+}
+</style>
+<div id="aviso" role="status" hidden></div>
+<div id="ajuda"><div class="cartao">
+  <h1>Vila Possessão</h1>
+  <p>Doze pessoas vivem aqui, cada uma com a sua rotina. Entra na cabeça de quem quiseres.</p>
+  <ul>
+    <li><b>Toca numa pessoa</b> na vila ou na lista para entrar.</li>
+    <li><b>Observar:</b> vês o que pensa e porque decide assim. A vida segue sozinha.</li>
+    <li><b>Controlar:</b> joystick para andar (até ao fim, corre) e botão vermelho para falar, comer, dormir, trabalhar ou conduzir.</li>
+    <li><b>Largar:</b> a pessoa volta à sua vida, conforme a hora e as necessidades.</li>
+    <li><b>Vista da vila:</b> arrasta para mover, afasta os dedos para aproximar, toca num edifício para espreitar.</li>
+  </ul>
+  <small class="teclado">Teclado: Tab observar ou controlar, WASD andar, Shift correr, E interagir, Esc sair, N seguinte, Espaço pausa, 1 a 4 velocidade, T telhados.</small>
+  <button id="comecar" class="forte">Entrar na vila</button>
+  <button id="recomecar" hidden>Recomeçar do primeiro dia</button>
+</div></div>
+
+<script>
+"use strict";
+{
+// ===== Conteúdo: edifícios, habitantes e frases =====
+const PLANTA_CASA = [
+	"BfeB",
+	"c..s",
+	"Mc.s",
+];
+
+const EDIFICIOS = {
+	"casa1": {"nome": "Casa do Forno", "tipo": "casa", "rect": [2, 5, 6, 5], "cor": "#b5533c"},
+	"casa2": {"nome": "Casa das Letras", "tipo": "casa", "rect": [10, 5, 6, 5], "cor": "#a8653a"},
+	"casa3": {"nome": "Casa dos Pires", "tipo": "casa", "rect": [44, 5, 6, 5], "cor": "#b5533c"},
+	"casa4": {"nome": "Casa da Sofia", "tipo": "casa", "rect": [52, 5, 6, 5], "cor": "#8f4a4a"},
+	"casa5": {"nome": "Casa Azul", "tipo": "casa", "rect": [2, 31, 6, 5], "cor": "#4f6d8f"},
+	"casa6": {"nome": "Casa dos Reis", "tipo": "casa", "rect": [10, 31, 6, 5], "cor": "#a8653a"},
+	"casa7": {"nome": "Casa do Américo", "tipo": "casa", "rect": [43, 31, 6, 5], "cor": "#8f4a4a"},
+	"escola": {"nome": "Escola", "tipo": "servico", "rect": [22, 3, 9, 7], "cor": "#5b7f95",
+		"planta": ["ee.w.ee", ".......", "r.r.r.r", "a.a.a.a", "......."]},
+	"biblioteca": {"nome": "Biblioteca", "tipo": "servico", "rect": [33, 4, 6, 6], "cor": "#6d5a8c",
+		"planta": ["eeee", "w...", "b..s", "Ms.s"]},
+	"cafe": {"nome": "Café Central", "tipo": "comida", "rect": [2, 18, 7, 6], "cor": "#7a5230",
+		"abre": 8.0, "fecha": 21.0, "planta": ["fww.e", "bbb..", "q...q", "Mc.cM"]},
+	"padaria": {"nome": "Padaria", "tipo": "comida", "rect": [10, 18, 6, 6], "cor": "#c98b45",
+		"abre": 7.0, "fecha": 19.0, "planta": ["fww.", "bbb.", "c...", "Mc.c"]},
+	"oficina": {"nome": "Oficina", "tipo": "servico", "rect": [44, 18, 7, 6], "cor": "#5d6470",
+		"planta": ["eeffe", "w...w", "kk...", "kk..."]},
+	"mercearia": {"nome": "Mercearia", "tipo": "loja", "rect": [53, 18, 6, 6], "cor": "#5f8a4e",
+		"abre": 9.0, "fecha": 19.0, "planta": ["eeee", "..w.", "e.bb", "em.m"]},
+	"clinica": {"nome": "Clínica", "tipo": "servico", "rect": [22, 30, 8, 6], "cor": "#7fa3a8",
+		"planta": ["fe..wk", "......", "bw....", "q....q"]},
+	"correios": {"nome": "Correios", "tipo": "servico", "rect": [32, 30, 7, 6], "cor": "#b0413e",
+		"planta": ["eeeee", "ww..e", "bbb..", "....q"]},
+};
+
+// Zonas ao ar livre: nome e pontos por tipo.
+const ZONAS = {
+	"praca": {"nome": "Praça", "rect": [30, 15, 9, 10], "pontos": {
+		"convivio": [[31, 17], [32, 17], [36, 17], [37, 17],
+			[31, 22], [32, 22], [36, 22], [37, 22]]}},
+	"parque": {"nome": "Parque", "rect": [21, 15, 9, 10], "pontos": {
+		"patos": [[25, 16], [29, 19], [24, 22], [21, 19]],
+		"jardim": [[22, 16], [28, 16], [22, 23], [28, 23], [26, 23]],
+		"passeio": [[27, 16], [21, 21], [27, 22], [29, 21], [23, 23]]}},
+	"horta": {"nome": "Horta", "rect": [51, 30, 7, 6], "pontos": {
+		"horta": [[52, 31], [56, 31], [54, 33], [52, 35], [56, 35]]}},
+};
+
+const HABITANTES = [
+	{"id": "beatriz", "nome": "Beatriz Lopes", "idade": 34, "g": "a", "casa": "casa1", "profissao": "padeira",
+		"local": "padaria", "posto": "trabalho", "inicio": 6.0, "fim": 14.0, "deitar": 21.5, "acordar": 5.0,
+		"camisa": "#f0e0c0", "cabelo": "#6b3a1e", "pele": "#e8b894",
+		"frases": ["O segredo do pão está em não ter pressa.", "Se eu abrisse uma segunda padaria... não, que loucura.", "Cheiro a canela até quando não estou a trabalhar."]},
+	{"id": "rui", "nome": "Rui Carvalho", "idade": 41, "g": "o", "casa": "casa1", "profissao": "dono do café",
+		"local": "cafe", "posto": "trabalho", "inicio": 8.0, "fim": 17.5, "deitar": 23.0, "acordar": 6.75,
+		"camisa": "#3f6f5a", "cabelo": "#2b2320", "pele": "#d9a67e",
+		"frases": ["Quem serve cafés sabe tudo o que se passa na vila.", "Tenho de mandar arranjar aquela máquina.", "Um dia ainda escrevo um livro com as conversas do balcão."]},
+	{"id": "marta", "nome": "Marta Nunes", "idade": 38, "g": "a", "casa": "casa2", "profissao": "professora",
+		"local": "escola", "posto": "trabalho", "inicio": 9.0, "fim": 16.5, "deitar": 22.75, "acordar": 7.0,
+		"camisa": "#c0504d", "cabelo": "#3a2418", "pele": "#f0c8a8",
+		"frases": ["Ainda tenho uma pilha de testes para corrigir.", "Ensinar é repetir a mesma coisa de vinte maneiras.", "E se amanhã déssemos a aula no parque?"]},
+	{"id": "clara", "nome": "Clara Vaz", "idade": 29, "g": "a", "casa": "casa2", "profissao": "bibliotecária",
+		"local": "biblioteca", "posto": "trabalho", "inicio": 10.0, "fim": 18.0, "deitar": 0.0, "acordar": 8.0,
+		"camisa": "#7d63a8", "cabelo": "#b8652e", "pele": "#f2cfb0",
+		"frases": ["Alguém devolveu um livro com uma carta lá dentro.", "O silêncio também se arruma, prateleira a prateleira.", "Só mais um capítulo. Digo isto todas as noites."]},
+	{"id": "joaquim", "nome": "Joaquim Pires", "idade": 58, "g": "o", "casa": "casa3", "profissao": "agricultor",
+		"local": "horta", "posto": "horta", "inicio": 7.0, "fim": 15.0, "deitar": 21.75, "acordar": 5.75, "itinerante": true,
+		"camisa": "#8a6d3b", "cabelo": "#9a9a94", "pele": "#c98f66", "chapeu": "#d8b25a",
+		"frases": ["A terra não gosta de quem tem pressa.", "Cheira-me que vem chuva. Ou então são as costas.", "Os tomates este ano estão uma categoria."]},
+	{"id": "teresa", "nome": "Teresa Pires", "idade": 55, "g": "a", "casa": "casa3", "profissao": "merceeira",
+		"local": "mercearia", "posto": "trabalho", "inicio": 9.0, "fim": 18.0, "deitar": 22.5, "acordar": 7.0,
+		"camisa": "#5f9a5a", "cabelo": "#8c7b75", "pele": "#e2b08c",
+		"frases": ["Faltam-me ovos. Faltam sempre ovos.", "O Joaquim esqueceu-se outra vez do almoço, aposto.", "Conheço cada cliente pela lista de compras."]},
+	{"id": "sofia", "nome": "Sofia Matos", "idade": 45, "g": "a", "casa": "casa4", "profissao": "médica",
+		"local": "clinica", "posto": "trabalho", "inicio": 8.0, "fim": 17.0, "deitar": 23.25, "acordar": 6.5,
+		"camisa": "#eef3f5", "cabelo": "#1f1a1a", "pele": "#a8714a",
+		"frases": ["Digo a toda a gente para descansar e eu nunca descanso.", "Vim para a vila à procura de sossego. Quase encontrei.", "Metade das consultas são só vontade de conversar."]},
+	{"id": "tiago", "nome": "Tiago Ramos", "idade": 31, "g": "o", "casa": "casa5", "profissao": "mecânico",
+		"local": "oficina", "posto": "trabalho", "inicio": 9.0, "fim": 18.0, "deitar": 0.5, "acordar": 8.0,
+		"camisa": "#37536e", "cabelo": "#4a2f1b", "pele": "#dba77f", "chapeu": "#b03a2e",
+		"frases": ["Aquele motor canta. Desafinado, mas canta.", "Se ouvires um barulho estranho, aumenta o rádio.", "Ainda hei-de restaurar um clássico só para mim."]},
+	{"id": "vera", "nome": "Vera Lima", "idade": 27, "g": "a", "casa": "casa5", "profissao": "jardineira",
+		"local": "parque", "posto": "jardim", "inicio": 7.5, "fim": 15.5, "deitar": 22.5, "acordar": 6.25, "itinerante": true,
+		"camisa": "#e0a63c", "cabelo": "#1c1512", "pele": "#8a5a3a", "chapeu": "#6f8f4a",
+		"frases": ["As roseiras estão a portar-se bem.", "Falo com as plantas. Elas não me interrompem.", "Quem é que pisou os meus canteiros?"]},
+	{"id": "duarte", "nome": "Duarte Reis", "idade": 49, "g": "o", "casa": "casa6", "profissao": "carteiro",
+		"local": "correios", "posto": "carta", "inicio": 8.0, "fim": 16.0, "deitar": 22.25, "acordar": 6.5, "itinerante": true,
+		"camisa": "#c8372d", "cabelo": "#55453a", "pele": "#e6b690", "chapeu": "#27364f",
+		"frases": ["Já ninguém escreve cartas de amor. Só contas.", "Vinte anos a andar e a vila continua do mesmo tamanho.", "Os cães já me conhecem pelo passo."]},
+	{"id": "leonor", "nome": "Leonor Reis", "idade": 19, "g": "a", "casa": "casa6", "profissao": "estudante",
+		"local": "escola", "posto": "aula", "inicio": 9.5, "fim": 15.5, "deitar": 0.75, "acordar": 8.25,
+		"camisa": "#e07a9a", "cabelo": "#d8a24a", "pele": "#f4d2b6",
+		"frases": ["Depois do exame vou ver o mar. Prometo.", "E se eu me fosse embora da vila? E se ficasse?", "O meu pai conhece toda a gente. É um bocado embaraçoso."]},
+	{"id": "americo", "nome": "Américo Fontes", "idade": 74, "g": "o", "casa": "casa7", "profissao": "reformado",
+		"local": "parque", "posto": "patos", "inicio": 9.5, "fim": 12.0, "deitar": 21.5, "acordar": 6.5, "itinerante": true,
+		"camisa": "#6a7f96", "cabelo": "#e6e6e2", "pele": "#ecc3a2",
+		"frases": ["Aquele pato olha para mim como se me devesse dinheiro.", "No meu tempo esta praça era só terra batida.", "O segredo da idade é ter sempre onde ir."]},
+];
+
+// Texto de cada actividade: [a caminho, a fazer, registo no diário]
+const ATIVIDADES = {
+	"dormir": ["A ir para a cama", "A dormir", "Foi dormir"],
+	"comer": ["A ir comer", "A comer", "Foi comer"],
+	"trabalhar": ["A ir trabalhar", "A trabalhar", "Foi trabalhar"],
+	"conviver": ["À procura de companhia", "A conviver", "Foi conviver"],
+	"passear": ["A passear", "A apreciar a vista", "Foi passear"],
+	"lazer": ["A ir descansar", "A relaxar com um livro", "Foi descansar"],
+	"compras": ["A ir às compras", "A fazer compras", "Foi às compras"],
+};
+
+const TRABALHOS = {
+	"horta": ["A ir para a horta", "A tratar da horta", "Foi para a horta"],
+	"jardim": ["A ir tratar do jardim", "A cuidar do jardim", "Foi tratar do jardim"],
+	"carta": ["A distribuir correio", "A entregar correio", "Foi distribuir correio"],
+	"patos": ["A ir ver os patos", "A dar de comer aos patos", "Foi ver os patos"],
+	"aula": ["A ir para as aulas", "A estudar", "Foi para as aulas"],
+};
+
+const PENSAMENTOS = {
+	"dormir": ["Zzz... pão... nuvens... zzz...", "Zzz... só mais cinco minutos...", "Zzz... porque é que o pato está a conduzir?... zzz..."],
+	"comer": ["Mmm. Era mesmo disto que eu precisava.", "Devia comer mais devagar.", "Barriga cheia, cabeça arrumada."],
+	"trabalhar": ["Vamos lá, uma coisa de cada vez.", "O dia rende quando não olho para o relógio.", "Está quase. Quase, quase."],
+	"conviver": ["Gosto destes bocadinhos à conversa.", "Será que falei demais?", "Há sempre novidades nesta vila."],
+	"passear": ["Que bem que sabe apanhar ar.", "Nunca tinha reparado naquela árvore.", "Sem destino também se chega a algum lado."],
+	"lazer": ["Finalmente, um bocadinho só para mim.", "Já li esta página três vezes.", "Hoje não quero pensar em nada."],
+	"compras": ["Leite, ovos, e... o que era mesmo?", "Vinha só buscar uma coisa. Já levo cinco.", "Isto está cada vez mais caro."],
+	"fome": ["Tenho a barriga a dar horas.", "Comia qualquer coisa agora.", "Só consigo pensar em comida."],
+	"sono": ["Estou tão cansad{o}...", "Os olhos fecham-se-me sozinhos.", "Dava tudo por uma cama."],
+	"solidao": ["Há quanto tempo não converso com alguém?", "Está tudo tão calado hoje.", "Apetecia-me companhia."],
+	"controlado": ["Espera... fui eu que decidi vir para aqui?", "As minhas pernas andam sozinhas. Que sensação.", "Sinto-me observad{o}. Por dentro.", "Engraçado, hoje não me falta iniciativa."],
+	"falta": ["Eu não devia estar a trabalhar a esta hora?", "Vão dar pela minha falta no trabalho."],
+	"largado": ["Hã? O que é que eu vim fazer para aqui?", "Que branca... Onde é que eu ia?", "Tive a sensação de não ser eu. Adiante."],
+};
+
+// Respostas quando alguém mete conversa, conforme o que a pessoa está a fazer.
+const FALAS = {
+	"dormir": ["Zzz... agora não... zzz..."],
+	"comer": ["Queres provar? Está uma delícia.", "Desculpa, estava de boca cheia!"],
+	"trabalhar": ["Olá! Agora estou a meio do trabalho, mas diz.", "Hoje não tenho mãos a medir."],
+	"conviver": ["Senta-te aqui um bocadinho!", "Já soubeste da última?"],
+	"passear": ["Que belo dia para esticar as pernas.", "Também andas a passear?"],
+	"lazer": ["Shh, estou na melhor parte do livro.", "Estava mesmo a precisar de uma pausa."],
+	"compras": ["Sabes a que preço estão os tomates?", "Esqueci-me da lista em casa..."],
+	"caminho": ["Olá! Vou com um bocadinho de pressa.", "Bom ver-te! Acompanhas-me?"],
+};
+
+const NOMES_PONTO = {
+	"cama": "Dormir", "comer": "Comer", "trabalho": "Trabalhar", "aula": "Estudar", "convivio": "Sentar e conviver",
+	"lazer": "Relaxar", "compras": "Fazer compras", "horta": "Tratar da horta", "jardim": "Cuidar do jardim",
+	"carta": "Entregar correio", "patos": "Dar de comer aos patos", "passeio": "Apreciar a vista",
+};
+
+const ATIVIDADE_DO_PONTO = {
+	"cama": "dormir", "comer": "comer", "trabalho": "trabalhar", "aula": "trabalhar", "convivio": "conviver",
+	"lazer": "lazer", "compras": "compras", "horta": "trabalhar", "jardim": "trabalhar", "carta": "trabalhar",
+	"patos": "trabalhar", "passeio": "passear",
+};
+
+// ===== Utilitários =====
+const T = 32, LARG = 60, ALT = 40;
+const $ = id => document.getElementById(id);
+const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
+const entre = (h, a, b) => a <= b ? h >= a && h < b : h >= a || h < b;
+const acaso = (a, b) => a + Math.random() * (b - a);
+const escolher = l => l[Math.floor(Math.random() * l.length)];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const aproximar = (v, alvo, d) => Math.abs(alvo - v) <= d ? alvo : v + Math.sign(alvo - v) * d;
+const suave = (a, b, x) => { x = limitar((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const difAng = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return (h ^ h >>> 16) >>> 0; };
+const semente = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const tom = (cor, f) => { // f < 0 escurece, f > 0 clareia
+  const n = parseInt(cor.slice(1), 16), m = v => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f);
+  return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`;
+};
+
+// ===== Mapa =====
+const [RELVA, ESTRADA, PASSADEIRA, PASSEIO, CALCADA, TERRA, AGUA, PISO, PAREDE] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+const COL_E = [18, 19, 40, 41], LIN_E = [12, 13, 26, 27], COL_P = [17, 20, 39, 42], LIN_P = [11, 14, 25, 28, 37];
+const chao = new Uint8Array(LARG * ALT), solidos = new Uint8Array(LARG * ALT), peso = new Float32Array(LARG * ALT).fill(1);
+const edif = new Array(LARG * ALT).fill('');
+const pontos = [], moveis = [], arvores = [], candeeiros = [], portas = {};
+const idx = (x, y) => y * LARG + x;
+const dentro = (x, y) => x >= 0 && y >= 0 && x < LARG && y < ALT;
+const chaoEm = (x, y) => dentro(x, y) ? chao[idx(x, y)] : PAREDE;
+const solido = (x, y) => !dentro(x, y) || solidos[idx(x, y)] === 1;
+const cel = v => Math.floor(v / T);
+const solidoEm = (px, py) => solido(cel(px), cel(py));
+const eEstrada = (x, y) => { const t = chaoEm(x, y); return t === ESTRADA || t === PASSADEIRA; };
+const cabe = (x, y, r) => !solidoEm(x - r, y - r) && !solidoEm(x + r, y - r) && !solidoEm(x - r, y + r) && !solidoEm(x + r, y + r);
+const edificioEm = p => dentro(cel(p.x), cel(p.y)) ? edif[idx(cel(p.x), cel(p.y))] : '';
+const nomeLocal = id => (EDIFICIOS[id] || ZONAS[id] || { nome: 'Rua' }).nome;
+const aberto = (id, h) => { const e = EDIFICIOS[id]; return !e || e.abre === undefined || (h >= e.abre && h < e.fecha); };
+function localEm(p) {
+  const e = edificioEm(p);
+  if (e) return e;
+  for (const id in ZONAS) {
+    const [x, y, w, h] = ZONAS[id].rect;
+    if (cel(p.x) >= x && cel(p.y) >= y && cel(p.x) < x + w && cel(p.y) < y + h) return id;
+  }
+  return '';
+}
+function novoPonto(tipo, local, cx, cy) {
+  pontos.push({ tipo, local, cx, cy, x: cx * T + 16, y: cy * T + 16, dono: '', ocupante: null });
+}
+
+{ // Construção do mapa
+  for (let y = 0; y < ALT; y++) for (let x = 0; x < LARG; x++) {
+    const rua = COL_E.includes(x) || LIN_E.includes(y), pas = COL_P.includes(x) || LIN_P.includes(y);
+    chao[idx(x, y)] = rua ? (pas ? PASSADEIRA : ESTRADA) : pas ? PASSEIO : RELVA;
+  }
+  for (const x of [17, 20, 39, 42, 30, 8, 51]) for (const y of [11, 14, 25, 28]) candeeiros.push({ x: x * T + 16, y: y * T + 16 });
+  for (const id in ZONAS) {
+    const z = ZONAS[id], [zx, zy, w, h] = z.rect;
+    for (let y = zy; y < zy + h; y++) for (let x = zx; x < zx + w; x++) {
+      if (id === 'praca') chao[idx(x, y)] = CALCADA;
+      else if (id === 'horta') chao[idx(x, y)] = TERRA;
+      else if (Math.hypot((x - 25) / 3.1, (y - 19) / 2.2) < 1) { chao[idx(x, y)] = AGUA; solidos[idx(x, y)] = 1; }
+    }
+    for (const tipo in z.pontos) for (const [x, y] of z.pontos[tipo]) novoPonto(tipo, id, x, y);
+  }
+  for (const x of [34, 35]) for (const y of [19, 20]) solidos[idx(x, y)] = 1; // fonte
+  const TIPOS = { B: 'cama', c: 'comer', w: 'trabalho', a: 'aula', q: 'convivio', s: 'lazer', m: 'compras' };
+  for (const id in EDIFICIOS) {
+    const e = EDIFICIOS[id], [ex, ey, w, h] = e.rect, planta = e.planta || PLANTA_CASA;
+    const px = ex + Math.floor(w / 2), py = ey + h - 1;
+    portas[id] = [px, py];
+    for (let y = ey; y < ey + h; y++) for (let x = ex; x < ex + w; x++) {
+      const i = idx(x, y), ix = x - ex - 1, iy = y - ey - 1, porta = x === px && y === py;
+      edif[i] = id;
+      if (ix < 0 || iy < 0 || ix >= w - 2 || iy >= h - 2) { chao[i] = porta ? PISO : PAREDE; solidos[i] = porta ? 0 : 1; continue; }
+      chao[i] = PISO;
+      const l = planta[iy][ix];
+      if (l === '.') continue;
+      moveis.push({ l, x, y });
+      if (TIPOS[l]) novoPonto(TIPOS[l], id, x, y); else solidos[i] = 1;
+    }
+    for (let y = py + 1; dentro(px, y) && chaoEm(px, y) === RELVA; y++) chao[idx(px, y)] = PASSEIO;
+    if (e.tipo === 'casa' || id === 'correios') novoPonto('carta', id, px + 1, py + 1);
+  }
+  for (const h of HABITANTES) pontos.find(p => p.tipo === 'cama' && p.local === h.casa && !p.dono).dono = h.id;
+  const r = semente(20), longe = new Set();
+  for (const p of pontos) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) longe.add(idx(p.cx + a, p.cy + b));
+  for (let i = 0; i < 700 && arvores.length < 62; i++) {
+    const x = Math.floor(r() * LARG), y = Math.floor(r() * ALT);
+    let bom = chaoEm(x, y) === RELVA && !longe.has(idx(x, y));
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++)
+      if (arvores.some(t => t.x === x + a && t.y === y + b) || (dentro(x + a, y + b) && [PISO, PAREDE, AGUA].includes(chaoEm(x + a, y + b)))) bom = false;
+    if (bom) { arvores.push({ x, y }); solidos[idx(x, y)] = 1; }
+  }
+  for (let i = 0; i < chao.length; i++) peso[i] = { [ESTRADA]: 4, [RELVA]: 1.7, [TERRA]: 1.5 }[chao[i]] || 1;
+}
+
+function celulaLivre(p) {
+  const cx = cel(p.x), cy = cel(p.y);
+  for (let r = 0; r < 12; r++) {
+    let m = null, d = Infinity;
+    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+      const k = Math.hypot(x * T + 16 - p.x, y * T + 16 - p.y);
+      if (!solido(x, y) && k < d) { d = k; m = [x, y]; }
+    }
+    if (m) return m;
+  }
+  return [17, 14];
+}
+
+// A* em grelha, 8 direcções, sem cortar esquinas. Devolve os centros das células.
+const custo = new Float32Array(LARG * ALT), veio = new Int16Array(LARG * ALT);
+function caminho(de, para) {
+  const [ax, ay] = celulaLivre(de), [bx, by] = celulaLivre(para), fim = idx(bx, by), ini = idx(ax, ay);
+  custo.fill(Infinity); veio.fill(-1); custo[ini] = 0;
+  const est = (x, y) => { const a = Math.abs(x - bx), b = Math.abs(y - by); return Math.max(a, b) + 0.4142 * Math.min(a, b); };
+  const monte = [[est(ax, ay), ini, 0]];
+  const por = n => { let i = monte.push(n) - 1; while (i) { const p = i - 1 >> 1; if (monte[p][0] <= n[0]) break; monte[i] = monte[p]; i = p; } monte[i] = n; };
+  const tirar = () => {
+    const topo = monte[0], n = monte.pop();
+    if (monte.length) {
+      let i = 0;
+      for (;;) { let f = 2 * i + 1; if (f >= monte.length) break; if (f + 1 < monte.length && monte[f + 1][0] < monte[f][0]) f++; if (monte[f][0] >= n[0]) break; monte[i] = monte[f]; i = f; }
+      monte[i] = n;
+    }
+    return topo;
+  };
+  while (monte.length) {
+    const [, i, g] = tirar();
+    if (i === fim) break;
+    if (g > custo[i] + 1e-3) continue;
+    const x = i % LARG, y = (i - x) / LARG;
+    for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
+      if (!dx && !dy || solido(x + dx, y + dy) || (dx && dy && (solido(x + dx, y) || solido(x, y + dy)))) continue;
+      const j = idx(x + dx, y + dy), n = custo[i] + (dx && dy ? 1.4142 : 1) * peso[j];
+      if (n < custo[j] - 1e-4) { custo[j] = n; veio[j] = i; por([n + est(x + dx, y + dy), j, custo[j]]); }
+    }
+  }
+  if (custo[fim] === Infinity) return [];
+  const r = [];
+  for (let i = fim; i >= 0; i = veio[i]) r.push({ x: i % LARG * T + 16, y: Math.floor(i / LARG) * T + 16 });
+  return r.reverse();
+}
+
+// ===== Habitantes =====
+const PARADO = 0, CAMINHO = 1, FAZER = 2, VEL = 85, RAIO = 8, PERTO = 75;
+
+class Habitante {
+  constructor(d) {
+    Object.assign(this, {
+      d, id: d.id, nome: d.nome, energia: acaso(82, 96), comida: acaso(45, 65), social: acaso(35, 75), dinheiro: Math.round(acaso(25, 70)),
+      estado: PARADO, atividade: '', motivo: '', ponto: null, controlado: false, carro: null, pensamento: '', fala: '', diario: [], afinidade: {},
+      rota: [], i: 0, tempo: 0, duracao: 1, rever: 0, pausa: 0, espera: 0, desvio: 0, falaT: 0, pensarT: 0, estranheza: 0, conversas: {},
+      compras: acaso(0, 48), dir: { x: 0, y: 1 }, passo: 0, anda: false,
+    });
+    const cama = pontos.find(p => p.dono === d.id);
+    this.x = cama.x; this.y = cama.y;
+    for (const o of HABITANTES) if (o.id !== d.id) this.afinidade[o.id] = o.casa === d.casa ? 60 : 20;
+  }
+  get primeiro() { return this.nome.split(' ')[0]; }
+  aFazer(q) { return this.estado === FAZER && this.atividade === q; }
+  get dorme() { return this.aFazer('dormir'); }
+  get horario() { return entre(jogo.hora, this.d.inicio, this.d.fim); }
+  texto(q, p, n) { return (q === 'trabalhar' && p && TRABALHOS[p.tipo] || ATIVIDADES[q])[n]; }
+  descricao() {
+    if (this.carro) return 'Ao volante';
+    if (this.pausa > 0) return 'À conversa';
+    if (!this.atividade || this.estado === PARADO) return this.controlado ? 'Às tuas ordens' : 'Sem nada para fazer';
+    return this.texto(this.atividade, this.ponto, this.estado === FAZER ? 1 : 0) + (this.ponto ? ' · ' + nomeLocal(this.ponto.local) : '');
+  }
+
+  // dt em segundos de simulação: 1 s = 1 minuto de jogo
+  simular(dt) {
+    const h = dt / 60;
+    this.anda = false;
+    this.necessidades(h);
+    if (this.pausa > 0) { this.pausa -= dt; return; }
+    if (this.estado === FAZER) this.tempo += h;
+    if (this.controlado) return this.acaoDoJogador();
+    if (this.desvio > 0) { this.desvio -= dt; if (this.desvio <= 0) this.retomar(); return; }
+    this.rever -= h;
+    if (this.rever <= 0) { this.rever = 0.15; this.reverDecisao(); }
+    if (this.estado === CAMINHO) this.seguir(dt);
+  }
+  necessidades(h) {
+    const dorme = this.dorme, trab = this.aFazer('trabalhar');
+    this.energia += h * (dorme ? 12.5 : trab ? -5.4 : -4.4);
+    this.comida += h * (this.aFazer('comer') ? 130 : dorme ? -3 : -7);
+    if (this.aFazer('conviver')) {
+      const c = this.companhia();
+      this.social += h * (c.length ? 50 : 10);
+      for (const o of c) this.afinidade[o.id] = Math.min(100, this.afinidade[o.id] + h * 6);
+    } else if (!dorme) this.social -= h * (trab ? 2 : 4);
+    if (trab && !['patos', 'aula'].includes(this.d.posto)) this.dinheiro += h * 7;
+    for (const k of ['energia', 'comida', 'social']) this[k] = limitar(this[k], 0, 100);
+  }
+  companhia() {
+    return jogo.gente.filter(o => o !== this && !o.carro && !o.dorme && !o.anda && o.estado !== CAMINHO && dist(o, this) < PERTO && edificioEm(o) === edificioEm(this));
+  }
+
+  // --- Decisões (modo auto): pontua cada actividade e escolhe a melhor
+  avaliar() {
+    const h = jogo.hora, d = this.d, noite = entre(h, d.deitar, d.acordar), r = [], tarde = noite ? 0.5 : 1;
+    const capricho = n => hash(this.id + n + Math.floor(jogo.tempo)) % 1000 / 1000 * 16;
+    if (this.energia < 18) r.push(['dormir', 98, 'está a cair de sono']);
+    else if (noite) r.push(['dormir', 82 + (100 - this.energia) * 0.12, 'já é hora de dormir']);
+    else if (this.energia < 40 && !this.horario) r.push(['dormir', 85 - this.energia, 'precisa de descansar']);
+    const refeicao = entre(h, d.acordar, d.acordar + 1.25) || entre(h, 12, 14.5) || entre(h, 19, 21.5);
+    if (this.comida < 22) r.push(['comer', 96, 'está com muita fome']);
+    else if (refeicao && this.comida < 72) r.push(['comer', 81, 'está na hora da refeição']);
+    else r.push(['comer', (100 - this.comida) * 0.75, 'apetece-lhe petiscar']);
+    if (this.horario) r.push(['trabalhar', 65, d.posto === 'patos' ? 'os patos estão à espera' : 'está no horário']);
+    if (this.social < 12) r.push(['conviver', 78 * tarde, 'sente-se só']);
+    else r.push(['conviver', (12 + (100 - this.social) * 0.55) * tarde, 'apetece-lhe companhia']);
+    r.push(['passear', 30 * tarde + capricho(0), 'quer apanhar ar'], ['lazer', 28 + capricho(1), 'quer um momento de sossego']);
+    if (this.dinheiro > 25 && entre(h, 9, 18.5) && jogo.tempo > this.compras) r.push(['compras', 50, 'faltam coisas em casa']);
+    return r.sort((a, b) => b[1] - a[1]);
+  }
+  reverDecisao() {
+    if (!this.atividade || this.estado === PARADO) return this.decidir();
+    const notas = this.avaliar(), melhor = notas[0][1];
+    let atual = Math.max(0, ...notas.filter(n => n[0] === this.atividade).map(n => n[1]));
+    if (this.estado === CAMINHO) { if (melhor > atual + 22) this.decidir(); return; }
+    let fim;
+    switch (this.atividade) {
+      case 'dormir': fim = !entre(jogo.hora, this.d.deitar, this.d.acordar) && this.energia > 60; atual = 97; break;
+      case 'comer': fim = this.comida >= 96; atual = 97; break;
+      case 'trabalhar':
+        fim = !this.horario;
+        if (!fim && this.d.itinerante && this.tempo > this.duracao) return void this.comecar('trabalhar', this.motivo);
+        break;
+      case 'conviver': fim = this.social > 94 || this.tempo > this.duracao; break;
+      default: fim = this.tempo > this.duracao;
+    }
+    if (fim || melhor > atual + 14) this.decidir();
+  }
+  decidir() {
+    for (const [q, , m] of this.avaliar()) if (this.comecar(q, m)) return;
+    this.parar();
+  }
+  comecar(q, motivo) {
+    const p = this.escolherPonto(q);
+    if (!p) return false;
+    const c = caminho(this, p);
+    if (!c.length) return false;
+    const nova = q !== this.atividade;
+    this.ocupar(p);
+    this.rota = c;
+    this.i = c.length > 1 && dist(this, c[1]) < T * 1.05 ? 1 : 0;
+    Object.assign(this, { atividade: q, motivo, estado: CAMINHO, tempo: 0 });
+    if (nova) { this.registar(this.texto(q, p, 2) + ' · ' + nomeLocal(p.local)); this.pensarT = 0; }
+    return true;
+  }
+  escolherPonto(q) {
+    const h = jogo.hora, d = this.d;
+    let melhor = null, nota = -Infinity;
+    for (const p of pontos) {
+      if (p.ocupante && p.ocupante !== this || ATIVIDADE_DO_PONTO[p.tipo] !== q) continue;
+      let n = -dist(this, p) / 60 + Math.random() * 4;
+      const alheia = p.local.startsWith('casa') && p.local !== d.casa;
+      if (q === 'dormir') { if (p.dono !== this.id) continue; }
+      else if (q === 'trabalhar') {
+        if (p.tipo !== d.posto || p.tipo === 'trabalho' && p.local !== d.local) continue;
+        if (p === this.ponto) n -= 50;
+      } else {
+        if (!aberto(p.local, h)) continue;
+        if (q === 'conviver') {
+          if (['clinica', 'correios'].includes(p.local)) continue;
+          for (const o of jogo.gente) if (o !== this && o.ponto && o.atividade === 'conviver' && dist(o.ponto, p) < PERTO) n += 12 + this.afinidade[o.id] * 0.1;
+        } else if (alheia || q === 'comer' && p.local !== d.casa && this.dinheiro < 12) continue;
+      }
+      if (n > nota) { nota = n; melhor = p; }
+    }
+    return melhor;
+  }
+  ocupar(p) { this.soltar(); this.ponto = p; p.ocupante = this; }
+  soltar() { if (this.ponto && this.ponto.ocupante === this) this.ponto.ocupante = null; this.ponto = null; }
+  seguir(dt) {
+    let a = this.rota[this.i];
+    if (!a) return this.chegar();
+    if (eEstrada(cel(a.x), cel(a.y)) && !eEstrada(cel(this.x), cel(this.y)) && this.espera < 5 && jogo.carroAChegar(a)) { this.espera += dt; this.olhar(a); return; }
+    this.espera = Math.max(0, this.espera - dt * 0.5);
+    let falta = VEL * dt * (this.energia < 10 ? 0.7 : 1);
+    while (falta > 0 && (a = this.rota[this.i])) {
+      const k = dist(this, a);
+      this.olhar(a);
+      if (k <= falta) { this.x = a.x; this.y = a.y; falta -= k; this.i++; }
+      else { this.x += (a.x - this.x) / k * falta; this.y += (a.y - this.y) / k * falta; falta = 0; }
+    }
+    this.anda = true; this.passo += dt * 10;
+    if (this.i >= this.rota.length) this.chegar();
+  }
+  olhar(p) { const k = dist(this, p); if (k > 0.01) this.dir = { x: (p.x - this.x) / k, y: (p.y - this.y) / k }; }
+  chegar() { this.anda = false; if (this.ponto) this.fazer(this.ponto); else this.estado = PARADO; }
+  fazer(p) {
+    const q = ATIVIDADE_DO_PONTO[p.tipo], fora = !p.local.startsWith('casa');
+    Object.assign(this, { x: p.x, y: p.y, atividade: q, estado: FAZER, tempo: 0, dir: { x: 0, y: 1 } });
+    if (q === 'comer' && fora) this.dinheiro = Math.max(0, this.dinheiro - 6);
+    if (q === 'compras') { this.dinheiro = Math.max(0, this.dinheiro - 8); this.compras = jogo.tempo + acaso(30, 60); }
+    this.duracao = acaso(...({ conviver: [0.8, 1.8], trabalhar: [0.5, 0.9], lazer: [0.8, 1.5] }[q] || [0.25, 0.5]));
+  }
+  retomar() {
+    if (!this.ponto) return this.decidir();
+    this.rota = caminho(this, this.ponto); this.i = 0; this.estado = CAMINHO;
+  }
+
+  // --- Possessão
+  tomar() {
+    Object.assign(this, { controlado: true, pausa: 0, desvio: 0, estranheza: 0, motivo: '', pensarT: 0 });
+    if (this.estado !== FAZER) this.parar();
+  }
+  largar() {
+    if (!this.controlado) return;
+    if (this.carro) this.carro.sair();
+    Object.assign(this, { controlado: false, estranheza: 6, pensarT: 0 });
+    this.registar('Voltou a si · ' + nomeLocal(localEm(this)));
+    this.parar(); this.decidir();
+  }
+  parar() { this.soltar(); this.estado = PARADO; this.atividade = ''; this.rota = []; }
+  mover(vx, vy, dt, correr) {
+    const k = Math.hypot(vx, vy);
+    if (k < 0.01 || this.carro) return;
+    if (this.estado === FAZER) this.parar();
+    this.pausa = 0;
+    const m = Math.min(1, k) / k;
+    let v = VEL * 1.25;
+    if (this.energia < 5) v *= 0.55;
+    else if (correr) { v *= 1.7; this.energia = Math.max(0, this.energia - dt * 0.12); }
+    const nx = this.x + vx * m * v * dt, ny = this.y + vy * m * v * dt;
+    if (cabe(nx, this.y, RAIO)) this.x = nx;
+    if (cabe(this.x, ny, RAIO)) this.y = ny;
+    this.dir = { x: vx / k, y: vy / k }; this.anda = true; this.passo += dt * 12;
+  }
+  usar(p) {
+    const fora = !p.local.startsWith('casa'), preco = { comer: fora ? 6 : 0, compras: 8 }[p.tipo] || 0;
+    if (p.ocupante && p.ocupante !== this) return `Está ocupado por ${p.ocupante.primeiro}.`;
+    if (['comer', 'compras'].includes(p.tipo) && !aberto(p.local, jogo.hora)) return 'A esta hora já não servem ninguém aqui.';
+    if (this.dinheiro < preco) return `Não há dinheiro que chegue (${preco} €).`;
+    if (p.tipo === 'comer' && this.comida > 95) return `${this.primeiro} não consegue comer mais nada.`;
+    if (p.tipo === 'cama' && this.energia > 97) return `${this.primeiro} não tem sono nenhum.`;
+    this.ocupar(p); this.fazer(p);
+    this.registar(this.texto(this.atividade, p, 2) + ' · ' + nomeLocal(p.local));
+    this.pensarT = 0;
+    return '';
+  }
+  acaoDoJogador() {
+    if (this.dorme && this.energia >= 100) { this.parar(); avisar(`${this.primeiro} acordou com as energias repostas.`); }
+    else if (this.aFazer('comer') && this.comida >= 100) { this.parar(); avisar(`${this.primeiro} ficou satisfeit${this.d.g}.`); }
+    else if (this.aFazer('compras') && this.tempo > this.duracao) { this.parar(); avisar('Compras feitas.'); }
+  }
+  conversar(o) {
+    this.olhar(o);
+    if (o.dorme) return o.dizer(FALAS.dormir[0]);
+    o.olhar(this); o.pausa = 5;
+    if (jogo.tempo - (this.conversas[o.id] ?? -99) < 0.5) return o.dizer('Já pusemos a conversa em dia! Até logo.');
+    this.conversas[o.id] = jogo.tempo;
+    o.dizer(escolher(FALAS[o.estado === FAZER ? o.atividade : 'caminho']));
+    for (const [a, b] of [[this, o], [o, this]]) {
+      a.social = Math.min(100, a.social + 14);
+      a.afinidade[b.id] = Math.min(100, a.afinidade[b.id] + 5);
+      a.registar('Falou com ' + b.primeiro);
+    }
+  }
+  desviar(dx, dy) {
+    if (cabe(this.x + dx, this.y + dy, RAIO)) { this.x += dx; this.y += dy; }
+    if (!this.controlado) { if (this.estado === FAZER) this.estado = CAMINHO; this.desvio = 1; }
+    if (this.falaT <= 0) { this.dizer(escolher(['Ei! Cuidado!', 'Olha a passadeira!', 'Então, isso são modos?'])); this.social = Math.max(0, this.social - 3); }
+  }
+
+  // --- Pensamentos, falas e diário
+  dizer(t) { this.fala = t; this.falaT = 3.5; }
+  registar(t) { this.diario.unshift([horaTexto(), t]); this.diario.length = Math.min(8, this.diario.length); }
+  pensar(dt) { // segundos reais, para se ler mesmo com o tempo acelerado
+    if (this.falaT > 0 && (this.falaT -= dt) <= 0) this.fala = '';
+    this.estranheza = Math.max(0, this.estranheza - dt);
+    if ((this.pensarT -= dt) <= 0) { this.pensarT = 6; this.pensamento = this.novoPensamento(); }
+  }
+  novoPensamento() {
+    const P = PENSAMENTOS, r = Math.random(), c = this.aFazer('conviver') ? this.companhia() : [];
+    let l;
+    if (this.dorme) l = P.dormir;
+    else if (this.estranheza > 0) l = P.largado;
+    else if (this.energia < 20 || this.atividade === 'dormir') l = P.sono; // ainda a caminho da cama
+    else if (this.comida < 30 && !this.aFazer('comer')) l = P.fome;
+    else if (this.social < 20 && !this.aFazer('conviver')) l = P.solidao;
+    else if (this.controlado && this.horario && this.d.posto !== 'patos' && !this.aFazer('trabalhar') && r < 0.4) l = P.falta;
+    else if (this.controlado && r < 0.6) l = P.controlado;
+    else if (c.length && r < 0.5) {
+      const o = escolher(c), n = o.primeiro;
+      l = this.afinidade[o.id] > 40 ? [`${n} tem sempre uma história para contar.`, `Gosto de conversar com ${n}.`] : [`Ainda conheço mal ${n}.`, `Do que é que se fala com ${n}?`];
+    } else if (!this.atividade || Math.random() < 0.45) l = this.d.frases;
+    else l = P[this.atividade];
+    return escolher(l.filter(t => t !== this.pensamento)).replace('{o}', this.d.g);
+  }
+}
+
+// ===== Carros =====
+const CC = 44, CL = 22;
+// Circuito rectangular de cantos redondos, em pontos de 4 em 4 píxeis.
+function circuito(x, y, w, h) {
+  const p = [], R = 26, a = x * T, b = y * T, c = a + w * T, d = b + h * T;
+  const recta = (x0, y0, x1, y1) => { const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 4); for (let i = 0; i < n; i++) p.push({ x: x0 + (x1 - x0) * i / n, y: y0 + (y1 - y0) * i / n }); };
+  const canto = (cx, cy, t) => { for (let i = 0; i < 10; i++) { const k = t + Math.PI / 2 * i / 10; p.push({ x: cx + Math.cos(k) * R, y: cy + Math.sin(k) * R }); } };
+  recta(a + R, b, c - R, b); canto(c - R, b + R, -Math.PI / 2);
+  recta(c, b + R, c, d - R); canto(c - R, d - R, 0);
+  recta(c - R, d, a + R, d); canto(a + R, d - R, Math.PI / 2);
+  recta(a, d - R, a, b + R); canto(a + R, b + R, Math.PI);
+  return p;
+}
+class Carro {
+  constructor(cor, o) { Object.assign(this, { cor, x: 0, y: 0, ang: 0, v: 0, condutor: null, rota: null, s: 0, sentido: 1, buzina: 0, fora: 0, marcha: 1, preso: 0, manobra: 0 }, o); this.x0 = this.x; this.y0 = this.y; this.ang0 = this.ang; if (this.rota) { this.s *= this.rota.length * 4; this.colocar(); } }
+  local(p, x = this.x, y = this.y, a = this.ang) { const dx = p.x - x, dy = p.y - y, c = Math.cos(a), s = Math.sin(a); return { x: dx * c + dy * s, y: dy * c - dx * s }; }
+  global(lx, ly, x = this.x, y = this.y, a = this.ang) { const c = Math.cos(a), s = Math.sin(a); return { x: x + lx * c - ly * s, y: y + lx * s + ly * c }; }
+  amostra(s) {
+    const n = this.rota.length, k = ((s / 4) % n + n) % n, i = Math.floor(k), a = this.rota[i % n], b = this.rota[(i + 1) % n], f = k - i;
+    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+  }
+  colocar() { const p = this.amostra(this.s), q = this.amostra(this.s + 6 * this.sentido); this.x = p.x; this.y = p.y; this.ang = Math.atan2(q.y - p.y, q.x - p.x); }
+  simular(dt) {
+    this.buzina = Math.max(0, this.buzina - dt);
+    if (this.rota) {
+      const trava = this.obstaculo(), eu = jogo.corpo;
+      if (trava && this.v < 5 && eu && eu.controlado && dist(this, eu) < 80) this.buzina = 0.4;
+      this.v = aproximar(this.v, trava ? 0 : 95, (trava ? 420 : 90) * dt);
+      this.s += this.v * dt * this.sentido;
+      this.colocar();
+    } else if (!this.condutor) {
+      this.v = 0;
+      const p0 = { x: this.x0, y: this.y0 };
+      if (dist(this, p0) < 40) this.fora = 0;
+      else if ((this.fora += dt / 60) > 1 && !jogo.carros.some(c => c !== this && dist(c, p0) < 60)) { this.fora = 0; this.x = this.x0; this.y = this.y0; this.ang = this.ang0; }
+    }
+  }
+  obstaculo() {
+    return jogo.gente.some(h => { if (h.carro) return false; const l = this.local(h); return l.x > -10 && l.x < 68 && Math.abs(l.y) < 17; }) ||
+      jogo.carros.some(c => { if (c === this || c.rota && c.sentido !== this.sentido) return false; const l = this.local(c); return l.x > 0 && l.x < 80 && Math.abs(l.y) < 26; });
+  }
+  entrar(h) { h.parar(); this.condutor = h; h.carro = this; this.marcha = 1; this.preso = this.manobra = 0; h.x = this.x; h.y = this.y; }
+  sair() {
+    const h = this.condutor;
+    if (!h) return;
+    let p = [[0, -24], [0, 24], [-36, 0], [36, 0]].map(l => this.global(...l)).find(q => cabe(q.x, q.y, RAIO));
+    if (!p) { const [x, y] = celulaLivre(this); p = { x: x * T + 16, y: y * T + 16 }; }
+    h.x = p.x; h.y = p.y; h.carro = null; this.condutor = null; this.v = 0;
+  }
+  // Joystick: o carro vira-se para onde o dedo aponta; apontar para trás faz marcha-atrás.
+  conduzirPara(vx, vy, dt) {
+    const k = Math.min(1, Math.hypot(vx, vy));
+    if (k < 0.15) return this.conduzir(0, 0, dt);
+    const d = difAng(this.ang, Math.atan2(vy, vx));
+    // Encravado contra alguma coisa: recua (ou avança) um instante para ganhar espaço.
+    if (this.manobra > 0) this.manobra -= dt;
+    else if (this.preso > 0.25) { this.preso = 0; this.manobra = 0.9; this.marcha = -this.marcha; }
+    else if (Math.abs(d) > 2.2) this.marcha = -1; else if (Math.abs(d) < 1.5) this.marcha = 1;
+    this.conduzir(k * this.marcha, limitar(d * 2, -1, 1) * this.marcha, dt);
+  }
+  conduzir(ac, vol, dt) {
+    const max = eEstrada(cel(this.x), cel(this.y)) ? 230 : 110;
+    if (ac > 0) this.v = aproximar(this.v, max * ac, (this.v >= 0 ? 170 : 380) * dt);
+    else if (ac < 0) this.v = aproximar(this.v, 80 * ac, (this.v > 0 ? 380 : 120) * dt);
+    else this.v = aproximar(this.v, 0, 90 * dt);
+    if (this.v > max) this.v = aproximar(this.v, max, 300 * dt);
+    const a = this.ang + vol * 2.7 * limitar(this.v / 80, -1, 1) * dt, t = this.v * dt;
+    const x = this.x + Math.cos(a) * t, y = this.y + Math.sin(a) * t, x2 = this.x + Math.cos(this.ang) * t, y2 = this.y + Math.sin(this.ang) * t;
+    this.afastar(dt);
+    const px = this.x, py = this.y, roda = this.ang + vol * 0.9 * dt;
+    if (this.cabe(x, y, a)) { this.x = x; this.y = y; this.ang = a; }
+    else if (this.cabe(x2, y2, this.ang)) { this.x = x2; this.y = y2; }
+    else {
+      this.v *= -0.25; if (Math.abs(this.v) < 6) this.v = 0;
+      if (this.cabe(this.x, this.y, roda)) this.ang = roda;
+    }
+    this.preso = ac && Math.hypot(this.x - px, this.y - py) < 6 * dt ? this.preso + dt : Math.max(0, this.preso - dt * 0.5);
+    if (this.condutor) { this.condutor.x = this.x; this.condutor.y = this.y; }
+  }
+  cabe(x, y, a) {
+    for (let i = -4; i <= 4; i++) for (let j = -2; j <= 2; j++) { const p = this.global(i * CC / 8, j * CL / 4, x, y, a); if (solidoEm(p.x, p.y)) return false; }
+    // Chegar mais perto de outro carro ou de alguém não dá; afastar-se dá sempre.
+    for (const c of jogo.carros) if (c !== this) for (const i of [-11, 11]) for (const j of [-11, 11]) {
+      const o = c.global(j, 0), k = dist(this.global(i, 0, x, y, a), o);
+      if (k < 22 && k < dist(this.global(i, 0), o)) return false;
+    }
+    return !jogo.gente.some(h => { if (h.carro) return false; const l = this.local(h, x, y, a); return Math.abs(l.x) < 26 && Math.abs(l.y) < 14 && dist({ x, y }, h) < dist(this, h); });
+  }
+  afastar(dt) {
+    if (Math.abs(this.v) < 12) return;
+    for (const h of jogo.gente) {
+      if (h.carro || edificioEm(h)) continue;
+      const l = this.local(h);
+      if (l.x * Math.sign(this.v) > -20 && Math.abs(l.x) < 30 + Math.abs(this.v) * 0.35 && Math.abs(l.y) < 21) {
+        const k = this.ang + Math.PI / 2 * (l.y >= 0 ? 1 : -1);
+        h.desviar(Math.cos(k) * 190 * dt, Math.sin(k) * 190 * dt);
+      }
+    }
+  }
+}
+
+// ===== Jogo =====
+const VELS = [1, 3, 10, 30];
+const jogo = {
+  gente: [], carros: [], tempo: 7, corpo: null, modo: 'vila', pausado: true, vel: 0, telhados: true, espreitar: '', alvo: null, alfa: {},
+  get hora() { return this.tempo % 24; },
+  get velocidade() { return this.pausado ? 0 : this.modo === 'controlar' && this.corpo.estado !== FAZER ? 1 : VELS[this.vel]; },
+  carroAChegar(p) {
+    return this.carros.some(c => { if (Math.abs(c.v) <= 15) return false; const l = c.local(p), s = Math.sign(c.v); return l.x * s > -30 && l.x * s < 110 && Math.abs(l.y) < 30; });
+  },
+  passo(dt) {
+    this.tempo += dt / 60;
+    for (const h of this.gente) h.simular(dt);
+    for (const c of this.carros) c.simular(dt);
+  },
+  avancar(dt) { for (let f = dt * this.velocidade; f > 1e-4; f -= 0.1) this.passo(Math.min(f, 0.1)); },
+  entrar(h) {
+    if (this.corpo === h) return;
+    if (this.corpo) this.corpo.largar();
+    this.corpo = h; this.modo = 'observar'; h.pensarT = 0; this.espreitar = '';
+    mudou();
+  },
+  alternar() {
+    if (!this.corpo) return;
+    if (this.modo === 'observar') { this.modo = 'controlar'; this.corpo.tomar(); } else { this.modo = 'observar'; this.corpo.largar(); }
+    mudou();
+  },
+  sair() {
+    if (!this.corpo) return;
+    this.corpo.largar(); this.corpo = null; this.modo = 'vila'; this.alvo = null;
+    mudou();
+  },
+  saltar(n) { const i = this.gente.indexOf(this.corpo), k = this.gente.length; this.entrar(this.gente[i < 0 ? 0 : (i + n + k) % k]); },
+  procurarAlvo() {
+    const h = this.corpo;
+    if (!h) return null;
+    if (h.carro) return { tipo: 'sair', texto: 'Sair do carro', p: h };
+    if (h.estado === FAZER) return { tipo: 'parar', texto: 'Parar', p: h };
+    let m = null, d = Infinity;
+    const ed = edificioEm(h), ver = (o, x, max, r) => { if (x < max && x < d) { d = x; m = { ...r, o, p: o }; } };
+    for (const p of pontos) if (!p.ocupante && edificioEm(p) === ed) ver(p, dist(p, h), 30, { tipo: 'ponto', texto: NOMES_PONTO[p.tipo] });
+    for (const o of this.gente) if (o !== h && !o.carro && edificioEm(o) === ed) ver(o, dist(o, h), 44, { tipo: 'pessoa', texto: 'Falar com ' + o.primeiro });
+    for (const c of this.carros) if (!c.rota) ver(c, Math.max(0, dist(c, h) - 14), 34, { tipo: 'carro', texto: 'Conduzir' });
+    return m;
+  },
+  interagir() {
+    if (this.modo !== 'controlar' || this.pausado) return;
+    const a = this.procurarAlvo(), h = this.corpo;
+    if (!a) return;
+    if (a.tipo === 'sair') h.carro.sair();
+    else if (a.tipo === 'parar') h.parar();
+    else if (a.tipo === 'pessoa') h.conversar(a.o);
+    else if (a.tipo === 'carro') a.o.entrar(h);
+    else { const erro = h.usar(a.o); if (erro) avisar(erro); }
+  },
+};
+const horaTexto = () => { const m = Math.floor(jogo.hora * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const horaCurta = v => Math.floor(v) + ':' + String(Math.round(v % 1 * 60)).padStart(2, '0');
+
+// Gravação local: só um conforto, o jogo funciona sem ela.
+const CHAVE = 'vila-possessao-1', CAMPOS = ['x', 'y', 'energia', 'comida', 'social', 'dinheiro', 'compras', 'diario', 'afinidade'];
+let gravar = true;
+function guardar() {
+  if (!gravar) return;
+  try { localStorage.setItem(CHAVE, JSON.stringify({ tempo: jogo.tempo, gente: jogo.gente.map(h => Object.fromEntries([['id', h.id], ...CAMPOS.map(c => [c, h[c]])])) })); } catch (e) { /* sem armazenamento */ }
+}
+function carregar() {
+  try {
+    const g = JSON.parse(localStorage.getItem(CHAVE));
+    if (!g || !Number.isFinite(g.tempo) || !Array.isArray(g.gente)) return false;
+    jogo.tempo = g.tempo;
+    for (const s of g.gente) {
+      const h = jogo.gente.find(o => o.id === s.id);
+      if (!h || !CAMPOS.slice(0, 7).every(c => Number.isFinite(s[c])) || !Array.isArray(s.diario) || !s.afinidade) continue;
+      const { afinidade, ...resto } = s;
+      Object.assign(h, resto); Object.assign(h.afinidade, afinidade);
+      if (solidoEm(h.x, h.y)) { const [x, y] = celulaLivre(h); h.x = x * T + 16; h.y = y * T + 16; }
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+{
+  const dentroC = circuito(19.5, 13.5, 21, 13), foraC = circuito(18.5, 12.5, 23, 15), P = Math.PI;
+  jogo.carros.push(new Carro('#4f7fb0', { rota: dentroC, s: 0.1 }), new Carro('#d9d4c7', { rota: dentroC, s: 0.6 }), new Carro('#5f8a5a', { rota: foraC, s: 0.3, sentido: -1 }));
+  for (const [x, y, ang, cor] of [[8, 13.5, 0, '#d4483b'], [41.5, 6, -P / 2, '#e2b13c'], [50, 26.5, P, '#7b5aa6'], [18.5, 33, P / 2, '#3e9c94']]) jogo.carros.push(new Carro(cor, { x: x * T, y: y * T, ang }));
+  jogo.gente = HABITANTES.map(d => new Habitante(d));
+}
+const haviaJogo = carregar();
+for (const h of jogo.gente) {
+  const cama = pontos.find(p => p.dono === h.id);
+  if (entre(jogo.hora, h.d.deitar, h.d.acordar) && dist(h, cama) < 20) { h.ocupar(cama); h.fazer(cama); if (!haviaJogo) h.registar('A dormir · ' + nomeLocal(cama.local)); }
+  else h.decidir();
+}
+for (const id in EDIFICIOS) jogo.alfa[id] = 1;
+
+// ===== Desenho =====
+const tela = $('tela'), g = tela.getContext('2d');
+let L = 0, A = 0, dpr = 1;
+const cam = { x: 960, y: 620, z: 0.6, cx: 0, cy: 0, zv: 0.6, zc: 1.9 };
+const ret = (c, x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(x, y, w, h); };
+const bola = (c, x, y, r, cor, ry = r) => { c.fillStyle = cor; c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, 7); c.fill(); };
+const risco = (c, x, y, x2, y2, cor, w) => { c.strokeStyle = cor; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); };
+
+function pintarChao(c, x0, y0, x1, y1) {
+  const visivel = (x, y, m = 2) => x >= x0 - m && y >= y0 - m && x <= x1 + m && y <= y1 + m;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (dentro(x, y)) pintarCelula(c, x, y);
+  if (visivel(25, 19, 4)) {
+    const x = 25 * T + 16, y = 19 * T + 16;
+    bola(c, x, y, 104, '#cdbf95', 76); bola(c, x, y, 96, '#4f93b8', 68); bola(c, x - 8, y - 6, 70, '#5fa5c8', 46);
+  }
+  if (visivel(35, 20)) { bola(c, 1120, 640, 38, '#a89e8a'); bola(c, 1120, 640, 31, '#5fa5c8'); bola(c, 1120, 640, 11, '#a89e8a'); bola(c, 1120, 640, 6, '#bfe3f0'); }
+  for (const p of pontos) if (visivel(p.cx, p.cy)) {
+    if (p.tipo === 'convivio' && p.local === 'praca') { ret(c, p.x - 15, p.y - 9, 30, 14, '#7a5230'); ret(c, p.x - 15, p.y - 9, 30, 5, '#946539'); }
+    if (p.tipo === 'carta') { ret(c, p.x + 11, p.y - 10, 3, 12, '#5a4632'); ret(c, p.x + 7, p.y - 17, 11, 8, '#c8372d'); }
+  }
+  for (const m of moveis) if (visivel(m.x, m.y)) pintarMovel(c, m);
+  for (const id in EDIFICIOS) { const [x, y, w, h] = EDIFICIOS[id].rect; c.strokeStyle = '#8b7a5e'; c.lineWidth = 2; c.strokeRect(x * T, y * T, w * T, h * T); }
+  for (const l of candeeiros) if (visivel(cel(l.x), cel(l.y))) { risco(c, l.x, l.y, l.x, l.y - 22, '#3c4048', 3); bola(c, l.x, l.y - 23, 4.5, '#f6e3a1'); }
+}
+function pintarCelula(c, x, y) {
+  const a = x * T, b = y * T, t = chaoEm(x, y), par = (x + y) % 2 === 0, q = T + 0.6; // folga contra costuras
+  if (t === RELVA || t === AGUA) {
+    const r = semente(idx(x, y) * 77 + 5);
+    ret(c, a, b, q, q, par ? '#6b995c' : '#6f9e60');
+    for (let i = 0; i < 2; i++) { const u = a + 3 + r() * 25, v = b + 6 + r() * 24; risco(c, u, v, u - 1.5, v - 4, '#5a8a4e', 1.5); risco(c, u, v, u + 2, v - 4, '#5a8a4e', 1.5); }
+    if (r() < 0.07) bola(c, a + 6 + r() * 20, b + 6 + r() * 20, 2.2, ['#f3e9d2', '#e8c34a', '#d98cb3'][Math.floor(r() * 3)]);
+  } else if (t === ESTRADA) {
+    ret(c, a, b, q, q, '#54565e');
+    const cruz = COL_E.includes(x) && LIN_E.includes(y);
+    if (!cruz && (y === 13 || y === 27)) ret(c, a + 8, b - 1, 16, 2, '#d8c67a');
+    if (!cruz && (x === 19 || x === 41)) ret(c, a - 1, b + 8, 2, 16, '#d8c67a');
+  } else if (t === PASSADEIRA) {
+    ret(c, a, b, q, q, '#54565e');
+    for (let i = 0; i < 2; i++) LIN_E.includes(y) ? ret(c, a + 3, b + 3 + i * 16, 26, 9, '#d9d9d2') : ret(c, a + 3 + i * 16, b + 3, 9, 26, '#d9d9d2');
+  } else if (t === PASSEIO) { ret(c, a, b, q, q, '#aea794'); ret(c, a + 0.5, b + 0.5, 31, 31, '#c4bdae'); }
+  else if (t === CALCADA) { ret(c, a, b, q, q, par ? '#d6cbb4' : '#cbbfa6'); c.strokeStyle = '#bcae92'; c.lineWidth = 1; c.strokeRect(a + 6, b + 6, 20, 20); }
+  else if (t === TERRA) {
+    ret(c, a, b, q, q, '#8a6442'); ret(c, a, b + 20, q, 5, '#6f4d31');
+    for (const i of [10, 26]) { bola(c, a + i, b + 16, 5, '#4f8a3f'); if ((x * 2 + y + (i > 12)) % 3 === 0) bola(c, a + i + 1, b + 15, 2.4, '#d2452f'); }
+  } else if (t === PISO) {
+    const porta = Object.values(portas).some(p => p[0] === x && p[1] === y);
+    ret(c, a, b, q, q, porta ? '#a87b4d' : '#cfa777');
+    if (!porta) for (const i of [8, 18, 28]) ret(c, a, b + i, q, 1, '#bb9364');
+  } else { ret(c, a, b, q, q, '#e9dfc8'); ret(c, a, b, q, 6, '#f6efdf'); }
+}
+function pintarMovel(c, { l, x, y }) {
+  const r = (a, b, w, h, cor) => ret(c, x * T + a, y * T + b, w, h, cor), o = (a, b, k, cor) => bola(c, x * T + a, y * T + b, k, cor);
+  switch (l) {
+    case 'B': r(5, 1, 22, 30, '#6d4a2c'); r(7, 3, 18, 26, '#f4f0e6'); r(7, 14, 18, 15, '#7f9cc0'); break;
+    case 'c': case 'a': r(8, 10, 16, 14, '#8a5d36'); r(8, 7, 16, 4, '#6d4a2c'); break;
+    case 'q': o(16, 18, 9, '#a4553c'); o(16, 17, 7, '#c06a4c'); break;
+    case 's': r(3, 5, 26, 22, '#56776a'); r(7, 11, 18, 15, '#6f9484'); break;
+    case 'M': case 'r': r(2, 4, 28, 24, '#8a5d36'); r(2, 4, 28, 19, '#a9764a'); o(12, 13, 5, '#f1ece0'); break;
+    case 'b': r(0, 4, 32, 24, '#6d4a2c'); r(0, 4, 32, 15, '#b98956'); break;
+    case 'e': r(1, 0, 30, 28, '#6d4a2c'); for (let i = 0; i < 6; i++) { const h = 47 * (i + x * 3) % 360; r(3 + i * 4.5, 3, 3.5, 9, `hsl(${h} 42% 60%)`); r(3 + i * 4.5, 15, 3.5, 9, `hsl(${h} 42% 48%)`); } break;
+    case 'f': r(2, 2, 28, 27, '#8e959c'); r(6, 14, 20, 11, '#33302f'); r(9, 18, 14, 5, '#e2813a'); break;
+    case 'k': r(1, 1, 30, 30, '#6c7f8c'); r(5, 5, 22, 22, '#9fb3be'); break;
+    case 'm': r(7, 4, 18, 12, '#a97c4c'); ['#d2452f', '#e2a13a', '#6fa04a'].forEach((k, i) => o(11 + i * 5, 8, 3, k)); break;
+  }
+}
+// O chão inteiro fica guardado numa imagem para a vista afastada; de perto desenha-se só o visível.
+const imagemChao = document.createElement('canvas');
+{ imagemChao.width = LARG * T * 1.5; imagemChao.height = ALT * T * 1.5; const c = imagemChao.getContext('2d'); c.scale(1.5, 1.5); pintarChao(c, 0, 0, LARG - 1, ALT - 1); }
+
+function pintarPessoa(c, h, retrato) {
+  const { pele, cabelo, camisa, chapeu } = h.d;
+  if (h.dorme && !retrato) {
+    bola(c, 0, -7, 5.5, pele);
+    c.strokeStyle = cabelo; c.lineWidth = 4; c.beginPath(); c.arc(0, -7, 4.5, Math.PI, 0); c.stroke();
+    ret(c, -9, -2, 18, 15, '#7f9cc0'); ret(c, -9, -2, 18, 3, '#f4f0e6');
+    return;
+  }
+  const b = h.anda && !retrato ? Math.sin(h.passo) : 0, d = retrato ? { x: 0, y: 1 } : h.dir;
+  if (!retrato) bola(c, 0, 8, 9, '#0004', 4);
+  c.save(); c.translate(0, -Math.abs(b) * 1.2);
+  ret(c, -5, 1 + b * 2, 4, 7, '#3a3f4b'); ret(c, 1, 1 - b * 2, 4, 7, '#3a3f4b');
+  ret(c, -9, -7 - b * 2, 3, 8, tom(camisa, -0.2)); ret(c, 6, -7 + b * 2, 3, 8, tom(camisa, -0.2));
+  ret(c, -6, -8, 12, 11, camisa);
+  bola(c, 0, -13, 7, cabelo);
+  if (d.y > -0.6) {
+    bola(c, d.x * 2.5, -11.4, 5.2, pele);
+    const lado = Math.abs(d.x) >= 0.8;
+    if (!lado) bola(c, d.x * 3.5 - 2, -11.5, 0.9, '#2a2320');
+    bola(c, d.x * 3.5 + (lado ? Math.sign(d.x) * 1.6 : 2), -11.5, 0.9, '#2a2320');
+  }
+  if (chapeu) { ret(c, -9, -17, 18, 2.5, chapeu); ret(c, -5.5, -22, 11, 6, chapeu); }
+  c.restore();
+}
+function pintarCarro(c, k) {
+  c.save(); c.translate(k.x, k.y); c.rotate(k.ang);
+  ret(c, -20, -8, CC, CL, '#0003');
+  for (const x of [-13, 13]) ret(c, x - 5, -12.5, 10, 25, '#23242a');
+  ret(c, -22, -11, CC, CL, tom(k.cor, -0.35)); ret(c, -20.5, -9.5, CC - 3, CL - 3, k.cor);
+  ret(c, -14, -8.5, 24, 17, '#2f3d4a'); ret(c, -9, -9, 13, 18, tom(k.cor, 0.12));
+  for (const y of [-7.5, 7.5]) { bola(c, 20, y, 2.4, '#fff2b8'); bola(c, -20, y, 2, '#e0332c'); }
+  if (k.condutor) { c.strokeStyle = '#ffe9c4'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 32, 0, 7); c.stroke(); }
+  c.restore();
+}
+function pintarTelhado(c, id, luz) {
+  const { rect: [rx, ry, rw, rh], cor } = EDIFICIOS[id], x = rx * T, y = ry * T, w = rw * T, h = rh * T, alto = h - T * 1.1, porta = Math.floor(rw / 2);
+  ret(c, x + 4, y + h, w, 7, '#0003'); ret(c, x, y + alto, w, h - alto, '#efe6d2'); ret(c, x, y + h - 6, w, 6, '#7f94a8');
+  for (let i = 0; i < rw; i++) {
+    const px = x + i * T, py = y + h - T;
+    if (i === porta) { ret(c, px + 6, py + 2, 20, 30, '#6d4a2c'); bola(c, px + 22, py + 18, 1.8, '#e8c34a'); }
+    else if (i % 2 !== porta % 2) { ret(c, px + 7, py + 6, 18, 14, '#fff'); ret(c, px + 9, py + 8, 14, 10, luz ? '#ffd977' : '#7ea3b8'); }
+  }
+  const tx = x - 5, ty = y - 8, tw = w + 10, th = alto + 12;
+  ret(c, tx, ty, tw, th, cor); ret(c, tx, ty, tw, th / 2, tom(cor, -0.14));
+  for (let i = 9; i < th - 2; i += 10) ret(c, tx, ty + i, tw, 1.5, tom(cor, -0.26));
+  ret(c, tx, ty + th / 2 - 2, tw, 4, tom(cor, 0.2));
+  c.strokeStyle = tom(cor, -0.4); c.lineWidth = 2; c.strokeRect(tx, ty, tw, th);
+  ret(c, tx + tw - 34, ty + 10, 14, 16, '#d8cdb8'); ret(c, tx + tw - 31, ty + 12, 8, 7, '#4a4440');
+}
+const halo = document.createElement('canvas');
+{ halo.width = halo.height = 128; const c = halo.getContext('2d'), k = c.createRadialGradient(64, 64, 0, 64, 64, 64); k.addColorStop(0, 'rgba(255,196,100,1)'); k.addColorStop(1, 'rgba(255,196,100,0)'); c.fillStyle = k; c.fillRect(0, 0, 128, 128); }
+const fatorNoite = h => h < 12 ? 1 - suave(5, 7.5, h) : suave(18.5, 21.5, h);
+
+const paraEcra = (x, y) => ({ x: (x - cam.x) * cam.z + cam.cx, y: (y - cam.y) * cam.z + cam.cy });
+const paraMundo = (x, y) => ({ x: (x - cam.cx) / cam.z + cam.x, y: (y - cam.cy) / cam.z + cam.y });
+const escalaPessoa = () => limitar(0.95 / cam.z, 1, 1.7);
+const escondido = p => { const e = edificioEm(p); return e !== '' && jogo.alfa[e] > 0.5; };
+const FONTE = 'ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif';
+
+function etiqueta(x, y, t, tam, cor = '#fff8e8') {
+  g.font = `700 ${tam}px ${FONTE}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4;
+  g.strokeStyle = '#2c2233d9'; g.strokeText(t, x, y); g.fillStyle = cor; g.fillText(t, x, y);
+}
+function balao(x, y, t, nuvem) {
+  if (!t) return;
+  g.font = `600 15px ${FONTE}`; g.textAlign = 'center';
+  const linhas = [''], max = Math.min(230, L - 60);
+  for (const p of t.split(' ')) { const u = linhas.length - 1, n = linhas[u] ? linhas[u] + ' ' + p : p; if (g.measureText(n).width > max && linhas[u]) linhas.push(p); else linhas[u] = n; }
+  const w = Math.max(...linhas.map(l => g.measureText(l).width)) + 24, h = linhas.length * 19 + 14;
+  const bx = limitar(x, w / 2 + 8, Math.max(w / 2 + 8, L - w / 2 - 8)), by = y - 14 - h, fundo = nuvem ? '#e3f3ee' : '#fffaf0';
+  g.fillStyle = fundo; g.beginPath(); g.roundRect ? g.roundRect(bx - w / 2, by, w, h, nuvem ? 16 : 9) : g.rect(bx - w / 2, by, w, h); g.fill();
+  if (nuvem) { bola(g, x, y - 8, 4.5, fundo); bola(g, x + 3, y, 2.8, fundo); }
+  else { g.beginPath(); g.moveTo(x - 6, y - 15); g.lineTo(x + 6, y - 15); g.lineTo(x, y - 5); g.fill(); }
+  g.fillStyle = '#2c2233';
+  linhas.forEach((l, i) => g.fillText(l, bx, by + 21 + i * 19));
+}
+
+function desenhar(agora) {
+  const { z } = cam, noite = fatorNoite(jogo.hora), corpo = jogo.corpo;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ret(g, 0, 0, L, A, '#6b995c');
+  g.translate(cam.cx, cam.cy); g.scale(z, z); g.translate(-cam.x, -cam.y);
+  const a = paraMundo(0, 0), b = paraMundo(L, A), ver = (x, y, m = 60) => x > a.x - m && y > a.y - m && x < b.x + m && y < b.y + m;
+  if (z * dpr > 1.6) pintarChao(g, Math.max(0, cel(a.x)), Math.max(0, cel(a.y)), Math.min(LARG - 1, cel(b.x)), Math.min(ALT - 1, cel(b.y)));
+  else g.drawImage(imagemChao, 0, 0, LARG * T, ALT * T);
+  [[-30, 8], [20, -18], [38, 18]].forEach(([dx, dy], i) => { // patos
+    const x = 816 + dx + Math.sin(agora / 2600 + i * 2) * 14, y = 624 + dy + Math.cos(agora / 3100 + i) * 5, s = Math.cos(agora / 2600 + i * 2) >= 0 ? 1 : -1;
+    if (ver(x, y)) { bola(g, x, y, 8, '#f2efe4', 5.5); bola(g, x + 7 * s, y - 5, 3.6, '#3f7a4a'); bola(g, x + 11 * s, y - 4.5, 1.6, '#e59a35'); }
+  });
+  for (const c of jogo.carros) if (ver(c.x, c.y)) pintarCarro(g, c);
+  const esc = escalaPessoa(), fila = [...jogo.gente].sort((p, q) => p.y - q.y);
+  // Quem está em casa fica debaixo do telhado; quem está na rua desenha-se por cima.
+  const pintarGente = emCasa => { for (const h of fila) if (!h.carro && (edificioEm(h) !== '') === emCasa && ver(h.x, h.y)) {
+    g.save(); g.translate(h.x, h.y); g.scale(esc, esc);
+    if (h === corpo && !h.dorme) { g.strokeStyle = h.controlado ? '#ff7a4d' : '#7fe0d0'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 8, 15, 7.5, 0, 0, 7); g.stroke(); }
+    pintarPessoa(g, h); g.restore();
+  } };
+  pintarGente(true);
+  const acesos = new Set(jogo.gente.filter(h => !h.dorme).map(edificioEm));
+  for (const id in EDIFICIOS) {
+    const [x, y, w, h] = EDIFICIOS[id].rect;
+    if (jogo.alfa[id] <= 0.01 || !ver((x + w / 2) * T, (y + h / 2) * T, 220)) continue;
+    g.globalAlpha = jogo.alfa[id]; pintarTelhado(g, id, noite > 0.3 && acesos.has(id)); g.globalAlpha = 1;
+  }
+  pintarGente(false);
+  arvores.forEach((t, i) => {
+    const x = t.x * T + 16, y = t.y * T + 16, cor = ['#3f7a45', '#457e44', '#4b8243', '#508641', '#568b40'][i % 5];
+    if (!ver(x, y)) return;
+    bola(g, x + 3, y + 12, 13, '#0003'); ret(g, x - 3, y, 6, 14, '#6b4a2e');
+    bola(g, x, y - 8, 17, tom(cor, -0.15)); bola(g, x - 3, y - 12, 13, cor); bola(g, x - 6, y - 16, 6, tom(cor, 0.12));
+  });
+  // Noite: escurece por multiplicação e acende luzes por adição.
+  if (noite > 0.01) {
+    const meio = (1 - Math.abs(noite - 0.5) * 2) * 0.35, m = (c, q) => Math.round((255 + (c - 255) * noite) * (1 - meio) + q * meio);
+    g.globalCompositeOperation = 'multiply';
+    ret(g, a.x, a.y, b.x - a.x, b.y - a.y, `rgb(${m(82, 240)},${m(92, 168)},${m(150, 120)})`);
+    g.globalCompositeOperation = 'lighter';
+    const luz = (x, y, r, f) => { if (ver(x, y, r)) { g.globalAlpha = f * noite; g.drawImage(halo, x - r, y - r, r * 2, r * 2); } };
+    for (const l of candeeiros) luz(l.x, l.y - 14, 85, 0.5);
+    for (const id in EDIFICIOS) {
+      const [x, y, w, h] = EDIFICIOS[id].rect;
+      if (jogo.alfa[id] < 0.5) luz((x + w / 2) * T, (y + h / 2) * T, 150, 0.45);
+      else if (acesos.has(id)) luz((x + w / 2) * T, (y + h - 0.4) * T, w * 20, 0.45);
+    }
+    for (const c of jogo.carros) if (c.rota || c.condutor) luz(c.x + Math.cos(c.ang) * 60, c.y + Math.sin(c.ang) * 60, 55, 0.5);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+  // Textos em píxeis de ecrã, sempre nítidos.
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (z > 0.42) for (const id in EDIFICIOS) if (jogo.alfa[id] > 0.5) {
+    const [x, y, w, h] = EDIFICIOS[id].rect, p = paraEcra((x + w / 2) * T, (y + h * 0.42) * T);
+    etiqueta(p.x, p.y, EDIFICIOS[id].nome, 13);
+  }
+  const falam = corpo && jogo.gente.some(h => h !== corpo && h.fala && dist(h, corpo) < 130);
+  for (const h of jogo.gente) {
+    if (escondido(h) || !ver(h.x, h.y)) continue;
+    const p = paraEcra(h.x, h.y), topo = p.y - 24 * z * esc;
+    if (h !== corpo && !h.carro && z > 0.5) etiqueta(p.x, topo - 3, h.primeiro, 13);
+    if (h.fala) balao(p.x, topo - (h === corpo ? 4 : 16), h.fala, false);
+    else if (h === corpo) falam || balao(p.x, topo - 8, h.pensamento, true);
+    else if (h.dorme) etiqueta(p.x + 10, topo - 18, 'z z z', 13, '#cfe0ff');
+    else if (h.aFazer('conviver') && Math.floor(agora / 900 + h.nome.length) % 3 === 0 && h.companhia().length) balao(p.x, topo - 14, '...', false);
+  }
+  for (const c of jogo.carros) if (c.buzina > 0) { const p = paraEcra(c.x, c.y); etiqueta(p.x, p.y - 26, 'Pi, pi!', 15, '#ffe2a8'); }
+  if (jogo.modo === 'controlar' && jogo.alvo && jogo.alvo.o) { const p = paraEcra(jogo.alvo.p.x, jogo.alvo.p.y); g.strokeStyle = '#ff7a4d'; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 13 * z, 0, 7); g.stroke(); }
+}
+
+// ===== Interface =====
+const escrever = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+function retrato(c, h, w, a) {
+  const k = Math.min(3, devicePixelRatio || 1); c.width = w * k; c.height = a * k;
+  const x = c.getContext('2d'); x.scale(k * a / 34, k * a / 34); x.translate(w * 34 / a / 2, 24); pintarPessoa(x, h, true);
+}
+const cartoes = jogo.gente.map(h => {
+  const b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('span'), n = document.createElement('b'), a = document.createElement('small');
+  b.id = 'p-' + h.id; n.textContent = h.primeiro; s.append(n, a); b.append(c, s); b.onclick = () => jogo.entrar(h);
+  $('pessoas').append(b); retrato(c, h, 36, 44);
+  return a;
+});
+let avisoT = 0;
+function avisar(t) { $('aviso').textContent = t; $('aviso').hidden = false; avisoT = 3.5; }
+
+function mudou() { // o modo ou a pessoa mudou
+  const h = jogo.corpo;
+  document.body.dataset.modo = jogo.modo;
+  $('lista').hidden = !!h; $('ficha').hidden = !h; $('comandos').hidden = jogo.modo !== 'controlar';
+  largarJoy();
+  if (h) {
+    retrato($('retrato'), h, 44, 54);
+    escrever('nome', h.nome);
+    escrever('quem', `${h.d.idade} anos, ${h.d.profissao}. ${horaCurta(h.d.inicio)} às ${horaCurta(h.d.fim)}`);
+    jogo.alvo = jogo.modo === 'controlar' ? jogo.procurarAlvo() : null;
+  }
+  atualizar(); guardar();
+}
+function atualizar() {
+  escrever('hora', horaTexto()); escrever('dia', 'Dia ' + (Math.floor(jogo.tempo / 24) + 1));
+  $('pausa').setAttribute('aria-pressed', jogo.pausado);
+  document.querySelectorAll('.vel').forEach((b, i) => b.setAttribute('aria-pressed', !jogo.pausado && jogo.velocidade === VELS[i]));
+  const h = jogo.corpo;
+  if (!h) return jogo.gente.forEach((o, i) => { const t = o.descricao(); if (cartoes[i].textContent !== t) cartoes[i].textContent = t; });
+  escrever('que', h.descricao() + (jogo.modo === 'controlar' ? ` · ${Math.floor(h.dinheiro)} €` : ''));
+  escrever('porque', h.motivo ? `Porquê: ${h.motivo}.` : '');
+  for (const k of ['energia', 'comida', 'social']) { const e = $(k); e.style.setProperty('--v', h[k].toFixed(1)); e.style.setProperty('--c', h[k] < 25 ? '#cf3d2e' : h[k] < 50 ? '#dd9a24' : '#4c9a55'); }
+  if (!$('mais').hidden) {
+    const top = Object.entries(h.afinidade).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([id]) => jogo.gente.find(o => o.id === id).primeiro);
+    escrever('amigos', `Dinheiro: ${Math.floor(h.dinheiro)} €. Mais próximos: ${top.join(', ')}.`);
+    const t = h.diario.map(d => d.join('  ')).join('\n');
+    if ($('diario').dataset.t !== t) { $('diario').dataset.t = t; $('diario').replaceChildren(...h.diario.map(d => { const li = document.createElement('li'); li.textContent = d.join('  '); return li; })); }
+  }
+  if (jogo.modo === 'controlar') { const a = jogo.alvo; escrever('acao', a ? a.texto : 'Nada aqui perto'); $('acao').disabled = !a; }
+}
+const pausar = () => { jogo.pausado = !jogo.pausado; atualizar(); };
+const velocidade = i => { jogo.vel = i; jogo.pausado = false; if (jogo.velocidade !== VELS[i]) avisar('A controlar, o tempo corre a 1x. Acelera durante uma actividade.'); atualizar(); };
+const verTelhados = () => { jogo.telhados = !jogo.telhados; escrever('telhados', jogo.telhados ? 'Abrir telhados' : 'Fechar telhados'); };
+let pausaAntes = false;
+const ajuda = abrir => { if (abrir) pausaAntes = jogo.pausado; $('ajuda').hidden = !abrir; $('recomecar').hidden = !abrir; jogo.pausado = abrir || pausaAntes; atualizar(); };
+$('pausa').onclick = pausar;
+document.querySelectorAll('.vel').forEach((b, i) => b.onclick = () => velocidade(i));
+$('telhados').onclick = verTelhados;
+$('controlar').onclick = $('largar').onclick = () => jogo.alternar();
+$('sair').onclick = $('sair2').onclick = () => jogo.sair();
+$('seguinte').onclick = () => jogo.saltar(1);
+$('ver-mais').onclick = () => { const m = $('mais'); m.hidden = !m.hidden; $('ver-mais').setAttribute('aria-expanded', !m.hidden); atualizar(); };
+$('abrir-ajuda').onclick = () => ajuda(true);
+$('comecar').onclick = () => ajuda(false);
+let certeza = false;
+$('recomecar').onclick = () => {
+  if (!certeza) { certeza = true; escrever('recomecar', 'Tens a certeza? Toca outra vez'); return; }
+  gravar = false; try { localStorage.removeItem(CHAVE); } catch (e) { /* nada a apagar */ } location.reload();
+};
+if (haviaJogo) { $('recomecar').hidden = false; escrever('comecar', 'Continuar · Dia ' + (Math.floor(jogo.tempo / 24) + 1) + ', ' + horaTexto()); }
+
+// Botão de acção no toque inicial, para funcionar com o polegar no joystick.
+$('acao').addEventListener('pointerdown', e => { e.preventDefault(); jogo.interagir(); });
+$('acao').addEventListener('click', e => { if (e.detail === 0) jogo.interagir(); }); // teclado e leitores de ecrã
+
+// --- Joystick
+const joy = { id: null, x: 0, y: 0 };
+const moverJoy = e => {
+  const r = $('joy').getBoundingClientRect(), R = r.width / 2 - 14;
+  let x = (e.clientX - r.left - r.width / 2) / R, y = (e.clientY - r.top - r.height / 2) / R;
+  const k = Math.hypot(x, y); if (k > 1) { x /= k; y /= k; }
+  joy.x = k < 0.12 ? 0 : x; joy.y = k < 0.12 ? 0 : y;
+  $('joy').firstElementChild.style.transform = `translate(${x * R * 0.75}px,${y * R * 0.75}px)`;
+};
+function largarJoy() { joy.id = null; joy.x = joy.y = 0; $('joy').firstElementChild.style.transform = ''; }
+$('joy').addEventListener('pointerdown', e => { e.preventDefault(); joy.id = e.pointerId; try { $('joy').setPointerCapture(e.pointerId); } catch (x) { /* sem captura */ } moverJoy(e); });
+$('joy').addEventListener('pointermove', e => { if (e.pointerId === joy.id) moverJoy(e); });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joy').addEventListener(t, e => { if (e.pointerId === joy.id) largarJoy(); });
+
+// --- Toque e rato na vila: arrastar, aproximar com dois dedos, tocar
+const dedos = new Map();
+let toque = null;
+const aplicarZoom = (f, x, y) => {
+  if (jogo.corpo) { cam.zc = limitar(cam.zc * f, 1, 3.2); return; }
+  const p = paraMundo(x, y);
+  cam.zv = cam.z = limitar(cam.z * f, 0.28, 2.4);
+  cam.x = p.x - (x - cam.cx) / cam.z; cam.y = p.y - (y - cam.cy) / cam.z;
+};
+tela.addEventListener('pointerdown', e => {
+  dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  toque = dedos.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+  try { tela.setPointerCapture(e.pointerId); } catch (x) { /* sem captura */ }
+});
+tela.addEventListener('pointermove', e => {
+  const d = dedos.get(e.pointerId);
+  if (!d) return;
+  const n = { x: e.clientX, y: e.clientY };
+  if (toque && dist(toque, n) > 10) toque = null;
+  if (dedos.size === 1 && !toque && !jogo.corpo) { cam.x -= (n.x - d.x) / cam.z; cam.y -= (n.y - d.y) / cam.z; }
+  else if (dedos.size === 2) {
+    const o = [...dedos].find(([id]) => id !== e.pointerId)[1], m = { x: (n.x + o.x) / 2, y: (n.y + o.y) / 2 };
+    if (!jogo.corpo) { cam.x -= (n.x - d.x) / 2 / cam.z; cam.y -= (n.y - d.y) / 2 / cam.z; }
+    aplicarZoom(Math.max(1, dist(n, o)) / Math.max(1, dist(d, o)), m.x, m.y);
+  }
+  if (!toque) { d.x = n.x; d.y = n.y; }
+});
+const soltarDedo = e => {
+  if (!dedos.delete(e.pointerId)) return;
+  if (e.type === 'pointerup' && toque && performance.now() - toque.t < 500) tocar(e.clientX, e.clientY);
+  toque = null;
+};
+tela.addEventListener('pointerup', soltarDedo); tela.addEventListener('pointercancel', soltarDedo);
+function tocar(x, y) {
+  if (jogo.modo === 'controlar') return; // evita trocar de corpo sem querer
+  let m = null, d = 30;
+  for (const h of jogo.gente) {
+    if (escondido(h) || h.carro) continue;
+    const p = paraEcra(h.x, h.y - 7 * escalaPessoa()), k = Math.hypot(p.x - x, p.y - y);
+    if (k < d) { d = k; m = h; }
+  }
+  if (m) return jogo.entrar(m);
+  if (!jogo.corpo) { const e = edificioEm(paraMundo(x, y)); jogo.espreitar = e === jogo.espreitar ? '' : e; if (jogo.espreitar && !jogo.gente.some(h => edificioEm(h) === e)) avisar(`${nomeLocal(e)}: não está ninguém.`); }
+}
+tela.addEventListener('wheel', e => { e.preventDefault(); aplicarZoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+for (const t of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (!e.target.closest('#pessoas,#mais,#ajuda,#lista,#ficha')) e.preventDefault(); }, { passive: false });
+
+// --- Teclado
+const teclas = new Set();
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$('ajuda').hidden) { if (e.code === 'Escape' && !e.repeat) ajuda(false); return; }
+  teclas.add(e.code);
+  const f = { Tab: () => jogo.alternar(), Escape: () => jogo.sair(), KeyE: () => jogo.interagir(), Space: pausar, KeyN: () => jogo.saltar(1), KeyB: () => jogo.saltar(-1), KeyT: verTelhados, KeyH: () => ajuda(true),
+    Digit1: () => velocidade(0), Digit2: () => velocidade(1), Digit3: () => velocidade(2), Digit4: () => velocidade(3) }[e.code];
+  if (e.code === 'Tab' && !jogo.corpo) return; // na vila, Tab percorre os botões
+  if (e.code === 'Space' && e.target.closest?.('button')) return;
+  if (f) { e.preventDefault(); if (!e.repeat) f(); } else if (e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => teclas.delete(e.code));
+addEventListener('blur', () => { teclas.clear(); largarJoy(); });
+const eixo = (a, b, c, d) => (teclas.has(a) || teclas.has(b) ? 1 : 0) - (teclas.has(c) || teclas.has(d) ? 1 : 0);
+
+// ===== Ciclo principal =====
+function dimensionar() {
+  L = tela.clientWidth; A = tela.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
+  tela.width = Math.round(L * dpr); tela.height = Math.round(A * dpr);
+}
+function alvoCentro() { // centro da zona que os painéis deixam livre
+  const topo = $('topo').getBoundingClientRect(), largo = L >= 700, painel = $(jogo.corpo ? 'ficha' : 'lista').getBoundingClientRect();
+  if (largo) return { x: jogo.modo === 'controlar' && A > 500 ? L / 2 : (painel.right + L) / 2, y: A / 2 };
+  if (jogo.modo === 'controlar') return { x: L / 2, y: (painel.bottom + A - 170) / 2 + 20 };
+  return { x: L / 2, y: (topo.bottom + painel.top) / 2 + (jogo.corpo ? 40 : 0) };
+}
+let antes = 0, uiT = 0, gravarT = 10;
+function quadro(agora) {
+  const dt = Math.min(0.1, (agora - antes) / 1000 || 0);
+  antes = agora;
+  atualizarMundo(dt);
+  desenhar(agora);
+  requestAnimationFrame(quadro);
+}
+function atualizarMundo(dt) {
+  const vx = eixo('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft'), vy = eixo('KeyS', 'ArrowDown', 'KeyW', 'ArrowUp'), h = jogo.corpo;
+  if (!jogo.pausado) {
+    if (jogo.modo === 'controlar') {
+      const usaJoy = joy.x || joy.y;
+      if (h.carro) usaJoy ? h.carro.conduzirPara(joy.x, joy.y, dt) : h.carro.conduzir(-vy, vx, dt);
+      else if (usaJoy) h.mover(joy.x, joy.y, dt, Math.hypot(joy.x, joy.y) > 0.92);
+      else h.mover(vx, vy, dt, teclas.has('ShiftLeft') || teclas.has('ShiftRight'));
+    }
+    const andou = h && h.controlado && h.anda;
+    jogo.avancar(dt);
+    if (andou) h.anda = true; // simular() limpa a marca; mantém a animação de andar
+    for (const o of jogo.gente) o.pensar(dt);
+  }
+  if (jogo.modo === 'controlar') jogo.alvo = jogo.procurarAlvo();
+  const k = 1 - Math.exp(-7 * dt), c = alvoCentro();
+  if (h) { cam.x += (h.x - cam.x) * k; cam.y += (h.y - cam.y) * k; cam.z += (cam.zc * (h.carro ? 0.75 : 1) - cam.z) * k; }
+  else {
+    if (dedos.size < 2) cam.z += (cam.zv - cam.z) * k;
+    cam.x = limitar(cam.x + vx * 700 * dt / cam.z, 0, LARG * T); cam.y = limitar(cam.y + vy * 700 * dt / cam.z, 0, ALT * T);
+  }
+  if (!cam.cx) { cam.cx = c.x; cam.cy = c.y; }
+  cam.cx += (c.x - cam.cx) * k; cam.cy += (c.y - cam.cy) * k;
+  const meu = h ? edificioEm(h) : jogo.espreitar;
+  for (const id in EDIFICIOS) jogo.alfa[id] = aproximar(jogo.alfa[id], id === meu ? 0 : jogo.telhados ? 1 : 0.08, dt * 5);
+  if (avisoT > 0 && (avisoT -= dt) <= 0) $('aviso').hidden = true;
+  if ((uiT -= dt) <= 0) { uiT = 0.12; atualizar(); }
+  if ((gravarT -= dt) <= 0) { gravarT = 10; guardar(); }
+}
+addEventListener('resize', dimensionar);
+new ResizeObserver(dimensionar).observe(tela);
+document.addEventListener('visibilitychange', () => { if (document.hidden) guardar(); });
+addEventListener('pagehide', guardar);
+dimensionar(); mudou();
+requestAnimationFrame(quadro);
+window.vila = { jogo, pontos, cam, joy, caminho, solidoEm, cabe, paraEcra, edificioEm }; // para testes e curiosos
+}
+</script>
+</body>
+</html>

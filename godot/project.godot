@@ -1,0 +1,25 @@
+; Ficheiro de configuração do Godot 4.
+config_version=5
+
+[application]
+
+config/name="Vila Possessão"
+config/description="Protótipo: entra na cabeça de qualquer habitante, observa a vida dele ou assume o controlo."
+run/main_scene="res://scenes/jogo.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+boot_splash/bg_color=Color(0.13, 0.12, 0.18, 1)
+boot_splash/show_image=false
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=false
+environment/defaults/default_clear_color=Color(0.42, 0.6, 0.36, 1)
