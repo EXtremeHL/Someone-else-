@@ -27,15 +27,17 @@ class Habitante {
   }
   get primeiro() { return this.nome.split(' ')[0]; }
   aFazer(q) { return this.estado === FAZER && this.atividade === q; }
+  get transe() { return this === jogo.eu && jogo.corpo !== this; } // o corpo que deixaste para trás
   get dorme() { return this.aFazer('dormir'); }
   get horario() { return entre(jogo.hora, this.d.inicio, this.d.fim); }
-  texto(q, p, n) { return (q === 'trabalhar' && p && TRABALHOS[p.tipo] || ATIVIDADES[q])[n]; }
+  texto(q, p, n) { if (q === 'trabalhar' && this === jogo.eu && !this.d.loja && !TRABALHOS[p.tipo]) return ['À procura de um biscate', 'A fazer um biscate', 'Fez um biscate'][n]; return (q === 'trabalhar' && p && TRABALHOS[p.tipo] || ATIVIDADES[q])[n]; }
   descricao() {
+    if (this.transe) return 'Em transe';
     if (this.carro) return 'Ao volante';
     if (naCripta(this)) return 'Nas catacumbas · Piso ' + cripta.piso;
     if (this.segue) return (this.segue.id === this.par ? 'De braço dado com ' : 'Com ') + this.segue.primeiro;
     if (this.pausa > 0) return 'À conversa';
-    if (!this.atividade || this.estado === PARADO) return this.controlado ? 'Às tuas ordens' : 'Sem nada para fazer';
+    if (!this.atividade || this.estado === PARADO) return this === jogo.eu ? 'Por tua conta' : this.controlado ? 'Às tuas ordens' : 'Sem nada para fazer';
     return this.texto(this.atividade, this.ponto, this.estado === FAZER ? 1 : 0) + (this.ponto ? ' · ' + nomeLocal(this.ponto.local) : '');
   }
 
@@ -43,6 +45,7 @@ class Habitante {
   simular(dt) {
     const h = dt / 60;
     this.anda = false;
+    if (this.transe) return;
     this.necessidades(h);
     this.recuperar(dt);
     if (this.pausa > 0) { this.pausa -= dt; return; }
@@ -64,7 +67,7 @@ class Habitante {
       this.social += h * (c.length ? 50 : 10);
       for (const o of c) this.afinidade[o.id] = Math.min(100, this.afinidade[o.id] + h * 6);
     } else if (!dorme) this.social -= h * (trab ? 2 : 4);
-    if (trab && !this.d.loja && !['patos', 'aula'].includes(this.d.posto)) this.dinheiro += h * 7;
+    if (trab && !this.d.loja && !['patos', 'aula'].includes(this.ponto.tipo)) this.dinheiro += h * 7;
     this.praticar(h);
     for (const k of ['energia', 'comida', 'social']) this[k] = limitar(this[k], 0, 100);
   }
@@ -277,8 +280,9 @@ class Habitante {
     else if (this.energia < 20 || this.atividade === 'dormir') l = P.sono; // ainda a caminho da cama
     else if (this.comida < 30 && !this.aFazer('comer')) l = P.fome;
     else if (this.social < 20 && !this.aFazer('conviver')) l = P.solidao;
+    else if (this === jogo.eu && r < 0.5) l = this.d.frases;
     else if (this.controlado && this.horario && this.d.posto !== 'patos' && !this.aFazer('trabalhar') && r < 0.4) l = P.falta;
-    else if (this.controlado && r < 0.6) l = P.controlado;
+    else if (this.controlado && this !== jogo.eu && r < 0.6) l = P.controlado;
     else if (this.par && !this.casado && r < 0.3) l = P.apaixonado;
     else if (this.d.loja && r < 0.35) l = P.loja;
     else if (c.length && r < 0.5) {

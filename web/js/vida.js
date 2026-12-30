@@ -128,6 +128,7 @@ function opcoesCom(a, b) {
 	const r = [], nome = b.primeiro, juntos = a.par === b.id, podem = compativeis(a, b), v = amorEntre(a, b);
 	const dizer = (t, bom) => { b.dizer(t); return { t, bom }; };
 	r.push({ texto: 'Conversar', faz: () => { a.conversar(b); return { t: b.fala, bom: true }; } });
+	if (a === jogo.eu) recados(a, b, r, dizer);
 	if (podem) {
 		if (juntos) r.push({ texto: 'Dar um beijo', faz: () => {
 			apaixonar(a, b, 2); a.social = Math.min(100, a.social + 10); b.social = Math.min(100, b.social + 10); coracoes(a, b, 8);
@@ -178,7 +179,26 @@ function opcoesCom(a, b) {
 		a.dinheiro -= 15; a.energia -= 12; treinarPericia(a, 'forca', 30); som('soco'); return dizer('Guarda alta. Outra vez. Outra vez!', true);
 	} });
 	if (juntos && !a.casado) r.push({ texto: 'Acabar tudo', faz: () => { separar(a, b); return dizer('Pronto. Fica com os discos.', false); } });
+	if (jogo.eu.poder && !naCripta(b)) r.push({ texto: 'Entrar na cabeça', poder: true, faz: () => jogo.possuir(b) });
 	return r;
+}
+
+// Recados: quem chega sem profissão ganha a vida (e conhece a vila) a levar coisas de uns aos outros.
+const aoA = o => (o.d.g === 'a' ? 'à ' : 'ao ') + o.primeiro, doDa = o => (o.d.g === 'a' ? 'da ' : 'do ') + o.primeiro;
+const COISAS = ['esta carta', 'este embrulho', 'esta chave', 'este frasco', 'este livro'];
+function recados(a, b, r, dizer) {
+	const m = a.recado;
+	if (m && m.para === b.id) r.push({ texto: `Entregar ${m.coisa}`, nota: '12 €', faz: () => {
+		const de = pessoa(m.de); a.recado = null; a.recados++; a.dinheiro += 12; som('moeda'); treinarPericia(a, 'charme', 4);
+		for (const o of [b, de]) { o.afinidade[a.id] = Math.min(100, o.afinidade[a.id] + 12); a.afinidade[o.id] = Math.min(100, a.afinidade[o.id] + 12); o.afinidade[o === b ? de.id : b.id] = Math.min(100, o.afinidade[o === b ? de.id : b.id] + 6); }
+		a.registar(`Levou um recado ${doDa(de)} ${aoA(b)}`); return dizer(escolher([`Era do que eu estava à espera. Toma, pelo caminho.`, `${de.primeiro} lembrou-se! Fica com isto.`, 'Não abriste, pois não? Bem. Toma lá.']), true);
+	} });
+	else if (!m) r.push({ texto: 'Precisas de alguma coisa?', faz: () => {
+		if (jogo.tempo - (a.pediu[b.id] ?? -99) < 6) return dizer('Por agora está tudo feito. Passa mais logo.', false);
+		const o = escolher(jogo.gente.filter(o => o !== a && o !== b && !o.dorme && !o.carro)); if (!o) return dizer('A esta hora? Já dorme tudo.', false);
+		a.pediu[b.id] = jogo.tempo; a.recado = { de: b.id, para: o.id, coisa: escolher(COISAS) };
+		return dizer(`Leva ${a.recado.coisa} ${aoA(o)}. Paga quem recebe.`, true);
+	} });
 }
 
 // --- Encontros do modo automático e do dia a dia (extensões do Habitante)
@@ -277,6 +297,12 @@ function fecharConcerto(h, pct) {
 
 // --- Objetivos: um fio condutor por sonho, sem obrigar a nada
 const OBJETIVOS = {
+	novo: ['Vida nova', [
+		['Mete conversa com alguém da vila', h => h.poder, () => 'Clica numa pessoa'],
+		['Chega-te a alguém e entra-lhe na cabeça', h => h.possessoes >= 1, () => 'Só funciona de perto'],
+		['Leva um recado', h => h.recados >= 1, () => 'Pergunta a alguém se precisa de alguma coisa'],
+		['Conhece 6 pessoas', h => Object.keys(h.conhecidos).length >= 6, h => `${Object.keys(h.conhecidos).length} / 6`],
+		['Junta 100 €', h => h.dinheiro >= 100, h => `${Math.floor(h.dinheiro)} / 100 €. Há biscates em quase todas as portas`]]],
 	loja: ['Lojista', [
 		['Junta 180 € para a Loja do Largo', h => h.dinheiro >= 180 || lojaDe(h), h => `${Math.min(180, Math.floor(h.dinheiro))} / 180 €`],
 		['Compra a loja, a nascente da praça', h => lojaDe(h), () => ''],

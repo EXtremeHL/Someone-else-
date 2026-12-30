@@ -231,7 +231,7 @@ const lampadas = Array.from({ length: ALTA ? 8 : 4 }, () => { const l = new THRE
 const tocha = new THREE.PointLight('#ffc79a', 0, 9, 1.3); cena.add(tocha); if (ALTA) { tocha.castShadow = true; tocha.shadow.mapSize.set(512, 512); tocha.shadow.bias = -0.004; tocha.shadow.normalBias = 0.05; tocha.shadow.camera.near = 0.2; tocha.shadow.camera.far = 10; tocha.shadow.autoUpdate = false; }
 const fatorNoite = h => h < 12 ? 1 - suave(5, 7.5, h) : suave(18, 20.5, h), fatorOuro = h => Math.max(0, 1 - Math.abs(h - 18.3) / 2.1, 1 - Math.abs(h - 7) / 1.6);
 const mistura = (a, b, t) => _c.set(a).lerp(new THREE.Color(b), t);
-const cam = { x: 35 * T, y: 21 * T, d: 46, alvoD: 46, alvoH: 17, giro: 0, treme: 0, dx: 0, dy: 0 };
+const cam = { x: 35 * T, y: 21 * T, d: 46, alvoH: 17, giro: 0, treme: 0, dx: 0, dy: 0 };
 
 // --- Partículas e halos
 const NP = 900, part = { i: 0, v: new Float32Array(NP * 3), t: new Float32Array(NP), t0: new Float32Array(NP), gr: new Float32Array(NP), tm: new Float32Array(NP), al: new Float32Array(NP) };
@@ -377,7 +377,7 @@ function desenharCena(dt, agora) {
 	for (const a of aneis) if (a.t > 0) { a.t -= dt; const k = 1 - Math.max(0, a.t / a.t0), q = 0.2 + a.r * (1 - Math.pow(1 - k, 3)); a.scale.set(q, 1, q); a.material.opacity = 1 - k; a.visible = a.t > 0; }
 	for (const b of baus3d) b.t.rotation.x += ((b.b.aberto ? -1.7 : 0) - b.t.rotation.x) * Math.min(1, dt * 8);
 	// anéis debaixo de quem controlas e do alvo
-	eu3d.visible = !!h && !h.dorme && !h.carro; if (eu3d.visible) { eu3d.position.set(h.x * U, 0.07, h.y * U); eu3d.material.color.set(h.controlado ? '#e0402a' : '#5ad0c0').multiplyScalar(1.4); eu3d.material.opacity = 0.75; }
+	eu3d.visible = !!h && !h.dorme && !h.carro; if (eu3d.visible) { eu3d.position.set(h.x * U, 0.07, h.y * U); eu3d.material.color.set(h === jogo.eu ? '#e0402a' : h.controlado ? '#8a4aff' : '#5ad0c0').multiplyScalar(1.4); eu3d.material.opacity = 0.75; }
 	const al = rato.alvo || jogo.alvo && jogo.alvo.o, mk = !al && jogo.modo === 'controlar' && h.destino; alvo3d.visible = !!(al || mk); if (al || mk) { const p = al || h.destino, q = al ? (al.b ? al.b.raio / 9 : 1.1) : 0.6 + Math.sin(t * 8) * 0.08; alvo3d.position.set(p.x * U, 0.08, p.y * U); alvo3d.scale.set(q, 1, q); alvo3d.material.color.set(al && al.b ? '#ff3a24' : '#e8c566').multiplyScalar(1.5); alvo3d.material.opacity = 0.85; }
 	if (dentroCripta && Math.random() < dt * 6) emitir(false, foco.x + (Math.random() - 0.5) * 14, Math.random() * 1.5, foco.z + (Math.random() - 0.5) * 14, 0.1, 0.12, 0.05, 4, 0.05, '#a89a80', 0, 0.5);
 	else if (n > 0.5 && !dentroCripta && Math.random() < dt * 7) emitir(false, foco.x + (Math.random() - 0.5) * 22, 0.4 + Math.random(), foco.z + (Math.random() - 0.5) * 22, (Math.random() - 0.5) * 0.4, 0.1, (Math.random() - 0.5) * 0.4, 3, 0.075, '#c8ff6a', 0, 0.9);
@@ -388,11 +388,11 @@ function desenharCena(dt, agora) {
 }
 
 // --- Retratos: cada cara é desenhada uma vez e guardada
-function fazerRetrato(d, w = 96, h = 112) {
+function fazerRetrato(d, w = 96, h = 112, inteiro = false) {
 	const c = document.createElement('canvas'), k = 2; c.width = w; c.height = h; const b = criarBoneco(d), sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(24, w / h, 0.1, 10), rt = new THREE.WebGLRenderTarget(w * k, h * k, { type: THREE.UnsignedByteType, samples: 4 });
 	animarBoneco(b, { passo: 0, morto: 0, golpe: 0, dorido: 0, carga: 0 }, 0); b.raiz.rotation.y = 0.35; b.cabeca.rotation.y = -0.05; sc.add(b.raiz); sc.background = new THREE.Color('#1a1210'); const l1 = new THREE.DirectionalLight('#ffd9a8', 3.4), l2 = new THREE.DirectionalLight('#5a7ac0', 1.8); l1.position.set(1.5, 1.6, 2); l2.position.set(-2, 1.4, -0.6); sc.add(l1, l2, new THREE.HemisphereLight('#8a8aa0', '#3a2a20', 1.1));
-	const y = 1.33 * b.raiz.scale.y; cm.position.set(0, y + 0.06, 1.75); cm.lookAt(0, y, 0); render.setRenderTarget(rt); render.render(sc, cm); const px = new Uint8Array(w * k * h * k * 4); render.readRenderTargetPixels(rt, 0, 0, w * k, h * k, px); render.setRenderTarget(null);
+	const y = 1.33 * b.raiz.scale.y; cm.position.set(0, y + 0.06, 1.75); cm.lookAt(0, y, 0); if (inteiro) { cm.position.set(0, 1.1, 4.7); cm.lookAt(0, 0.9, 0); } render.setRenderTarget(rt); render.render(sc, cm); const px = new Uint8Array(w * k * h * k * 4); render.readRenderTargetPixels(rt, 0, 0, w * k, h * k, px); render.setRenderTarget(null);
 	const g = c.getContext('2d'), im = g.createImageData(w, h), srgb = v => { v /= 255; return 255 * (v < 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055); };
 	for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let q = 0; q < 3; q++) { let s = 0; for (let a = 0; a < k; a++) for (let e = 0; e < k; e++) s += px[(((h - 1 - j) * k + a) * w * k + i * k + e) * 4 + q]; im.data[(j * w + i) * 4 + q] = srgb(s / k / k); im.data[(j * w + i) * 4 + 3] = 255; }
-	g.putImageData(im, 0, 0); rt.dispose(); return c.toDataURL('image/jpeg', 0.86);
+	g.putImageData(im, 0, 0); rt.dispose(); b.raiz.traverse(o => o.geometry && o.geometry.dispose()); return c.toDataURL('image/jpeg', 0.86);
 }

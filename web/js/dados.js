@@ -32,7 +32,7 @@ const EDIFICIOS = {
 		"planta": ["eeeee", "ww..e", "bbb..", "....q"]},
 	// Bairro novo, a nascente
 	"taberna": {"nome": "Taberna da Lua", "tipo": "taberna", "rect": [65, 3, 10, 7], "cor": "#6b2f3a",
-		"abre": 17.0, "fecha": 2.5, "planta": ["DpP..wwe", "PPP.bbb.", "........", "q.q.Mc.q", "q.q...Mc"]},
+		"abre": 17.0, "fecha": 2.5, "planta": ["DpP..wwe", "PPP.bbb.", ".......B", "q.q.Mc.q", "q.q...Mc"]},
 	"arena": {"nome": "Arena do Tanoeiro", "tipo": "arena", "rect": [65, 16, 10, 8], "cor": "#54463c",
 		"planta": ["t......q", ".RRRRR.q", ".RRrRR.q", "tRRRRR.q", ".RRRRR.q", "t.w..q.q"]},
 	"loja1": {"nome": "Loja do Largo", "tipo": "venda", "rect": [77, 17, 6, 6], "cor": "#37675f", "preco": 180,
@@ -124,6 +124,20 @@ const HABITANTES = [
 		"camisa": "#4b3b6b", "cabelo": "#2a1a14", "pele": "#e3b08a", "chapeu": "#241f2b",
 		"frases": ["Um refrão bom paga o jantar. Dois pagam a renda.", "A voz também se constipa. A alma é pior.", "Se me vires a falar sozinho, estou a ensaiar."]},
 ];
+
+// A tua personagem: chega sem profissão e dorme no quarto alugado da taberna. O resto escolhe-se ao criá-la.
+const RECEM_CHEGADO = { id: 'eu', casa: 'taberna', profissao: 'sem profissão', local: '', posto: '', inicio: 0, fim: 0, deitar: 23.5, acordar: 7.5,
+	frases: ['Vim por uma semana. Já desfiz a mala.', 'Aqui ninguém sabe quem eu era. É um bom começo.', 'Preciso de trabalho. Ou de uma ideia melhor.', 'Esta gente pensa alto. Ou sou eu que oiço?'] };
+const CRIAR = {
+	nomes: { a: ['Amélia', 'Júlia', 'Inês', 'Laura', 'Rosa', 'Lídia'], o: ['Afonso', 'Vicente', 'Simão', 'Jaime', 'Álvaro', 'Baltazar'] },
+	pele: ['#f4d2b6', '#e8b894', '#d9a07a', '#c98f66', '#a8714a', '#7a4a30', '#573322'],
+	cabelo: ['#1a0f12', '#4a2f1b', '#8c4a22', '#b8652e', '#d8a24a', '#9a9a94', '#e6e6e2'],
+	camisa: ['#8f2f2b', '#b0653a', '#b08a34', '#4f7a4a', '#2f6660', '#37536e', '#5b4684', '#a8577a', '#d8cbb0', '#33343c'],
+	penteado: [['', 'Curto'], ['medio', 'Médio'], ['longo', 'Comprido'], ['ondas', 'Ondas'], ['rabo', 'Rabo'], ['coque', 'Coque']],
+	roupa: [['', 'Calças'], ['colete', 'Colete'], ['media', 'Saia'], ['comprida', 'Saia comprida']],
+	chapeu: [['', 'Nenhum'], ['boina', 'Boina'], ['palha', 'Palha'], ['fedora', 'Fedora']],
+	rosto: [['', 'Limpo'], ['oculos', 'Óculos'], ['bigode', 'Bigode'], ['barba', 'Barba']],
+};
 
 // O que cada um quer da vida. Quem anda em modo automático persegue o seu sonho.
 const SONHOS = {

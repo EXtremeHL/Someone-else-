@@ -145,7 +145,7 @@ function morrer(m, por) {
 	if (m.ringue) return; // o duelo trata do fim
 	som('morte'); efeito('cinza', m.x, m.y);
 	const h = jogo.corpo; if (h) darXp(h, Math.round(m.b.xp * (1 + (m.piso - 1) * 0.35)));
-	const largar = (o, dx = acaso(-14, 14), dy = acaso(-14, 14)) => { const x = m.x + dx, y = m.y + dy; jogo.chao.push({ ...o, x: solidoEm(x, y) ? m.x : x, y: solidoEm(x, y) ? m.y : y, t: 0 }); };
+	const largar = (o, dx = acaso(-14, 14), dy = acaso(-14, 14)) => deixarCair(o, m.x + dx, m.y + dy);
 	if (m.b.chefe) { largar({ ouro: 60 + m.piso * 25 }); largar({ item: gerarItem(m.piso + 2, 3) }); largar({ item: gerarItem(m.piso + 1, 1.5) }); largar({ pocao: 1 }); noticia(`${h.primeiro} derrotou o Coveiro!`); h.fama = Math.min(100, h.fama + 8); return; }
 	const s = Math.random();
 	if (s < 0.5) largar({ ouro: Math.round(acaso(3, 8) + m.piso * 2.5) });
@@ -276,8 +276,12 @@ function sairDaCripta(h) {
 function fecharCripta() { cripta.ativa = false; cripta.piso = 0; jogo.monstros = jogo.monstros.filter(m => !naCripta(m)); jogo.chao = jogo.chao.filter(i => !naCripta(i)); jogo.projeteis = []; }
 function abrirBau(b) {
 	b.aberto = true; som('bau'); efeito('ouro', b.x, b.y);
-	const cai = o => jogo.chao.push({ ...o, x: b.x + acaso(-22, 22), y: b.y + 30 + acaso(-4, 12), t: 0 });
+	const cai = o => deixarCair(o, b.x + acaso(-22, 22), b.y + 30 + acaso(-4, 12));
 	cai({ ouro: Math.round(acaso(10, 22) + cripta.piso * 7) }); cai({ item: gerarItem(cripta.piso, 1) }); if (Math.random() < 0.35) cai({ pocao: 1 });
+}
+function deixarCair(o, x, y) { // nunca encostado a uma parede, onde ninguém lhe chega
+	if (!cabe(x, y, RAIO)) { const [cx, cy] = celulaLivre({ x, y }); x = cx * T + 16; y = cy * T + 16; }
+	jogo.chao.push({ ...o, x, y, t: 0 });
 }
 function apanhar(h, i) {
 	if (i.item && h.mochila.length >= LUGARES_MOCHILA) return avisar('A mochila está cheia.');

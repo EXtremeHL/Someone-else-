@@ -30,7 +30,7 @@ function desenharSobre(agora, dt) {
 		let y = p.y; if (o !== h && !concerto && (z < 34 || !h)) { etiqueta(p.x, y, o.primeiro, 14, o === rato.alvo ? '#fff' : h && h.par === o.id ? '#ff9a8a' : '#e6d8bb'); y -= 15; }
 		if (o !== h && o.segue === h && o.vida < vidaMax(o) - 1) { barraVida(p.x, y - 2, 40, o.vida / vidaMax(o), '#5f9a4a'); y -= 9; }
 		if (naJanela) continue;
-		if (o.fala) balao(p.x, y, o.fala, false); else if (o === h && avisoT <= 0 && !falam && !concerto && !jogo.duelo && !emCombate(h) && (jogo.modo === 'observar' || o.pensarT > 2.2)) balao(p.x, y, o.pensamento || '', true); else if (o.dorme) etiqueta(p.x + 12, y - 4, 'z z z', 14, '#b9c8f0');
+		if (o.fala) balao(p.x, y, o.fala, false); else if (o === h && avisoT <= 0 && !falam && !concerto && !jogo.duelo && !emCombate(h) && (jogo.modo === 'observar' || o.pensarT > 2.2)) balao(p.x, y, o.pensamento || '', true); else if (o.transe) etiqueta(p.x, y, 'em transe', 14, '#b99aff'); else if (o.dorme) etiqueta(p.x + 12, y - 4, 'z z z', 14, '#b9c8f0');
 		if (o.estado === FAZER && o.ponto && o.ponto.tipo === 'palco' && Math.random() < dt * 2.2) flutuantes.push({ x: o.x, y: o.y, h: 1.6, t: 1.6, dx: acaso(-40, 40), texto: escolher(['♪', '♫']), cor: '#f0cf6a', grande: true });
 	}
 	for (const m of jogo.monstros) { if (m.vida <= 0 || naCripta(m) !== cr) continue; const b = bonecos.get(m); if (!b || !b.raiz.visible) continue; if (m.b.chefe && m.acordado || m.ringue) continue; if (m.vida < m.vidaMax || m === rato.alvo || m === (h && h.presa)) { const p = paraEcra(m.x, m.y, 1.75); if (ver(p)) { barraVida(p.x, p.y, 46, m.vida / m.vidaMax, '#b3201a'); if (m === rato.alvo || m === h.presa) etiqueta(p.x, p.y - 6, m.nome, 14, '#ffb09a'); } } }
@@ -53,7 +53,6 @@ function passoAvisos(dt) { if (avisoT > 0 && (avisoT -= dt) <= 0) $('aviso').cla
 
 // --- Retratos e lista
 const retratos = {}; for (const h of jogo.gente) retratos[h.id] = fazerRetrato(h.d);
-const cartoes = jogo.gente.map(h => { const a = el('small'); $('pessoas').append(el('button', { id: 'p-' + h.id, onclick: () => jogo.entrar(h) }, el('img', { src: retratos[h.id], alt: '' }), el('span', {}, el('b', { textContent: h.primeiro }), a))); return a; });
 
 // --- Janelas
 function abrirJanela(q) { if (concerto || jogo.duelo) return; if (jogo.janela) fecharJanela(true); jogo.janela = q; $('j-' + q).hidden = false; $('veu').hidden = false; teclas.clear(); largarJoy(); rato.premido = rato.direito = false; som('botao'); }
@@ -61,16 +60,20 @@ function fecharJanela(calado) { if (!jogo.janela) return; $('j-' + jogo.janela).
 document.querySelectorAll('.fechar').forEach(b => b.onclick = () => fecharJanela()); $('veu').onclick = () => fecharJanela();
 
 let comQuem = null;
-function abrirDialogo(o) { const h = jogo.corpo; comQuem = o; h.olhar(o); if (!o.dorme) { o.olhar(h); if (o.estado !== FAZER) o.pausa = 3; } o.fala = ''; $('d-retrato').src = retratos[o.id]; escrever('d-nome', o.nome); if (o.dorme) { o.dizer(FALAS.dormir[0]); return; } abrirJanela('dialogo'); mostrarDialogo(saudacao(h, o)); }
+function abrirDialogo(o) { if (o === jogo.eu) return jogo.voltar(); const h = jogo.corpo; comQuem = o; h.olhar(o); if (!o.dorme) { o.olhar(h); if (o.estado !== FAZER) o.pausa = 3; } o.fala = ''; $('d-retrato').src = retratos[o.id]; escrever('d-nome', o.nome); if (o.dorme) { o.dizer(FALAS.dormir[0]); return; } abrirJanela('dialogo'); mostrarDialogo(saudacao(h, o)); if (h === jogo.eu) h.conhecidos[o.id] = 1; }
 function saudacao(h, o) {
+	if (h === jogo.eu && !h.conhecidos[o.id]) return escolher(['Não és de cá, pois não?', 'Cara nova. Por aqui isso é notícia.', 'Foste tu que alugaste o quarto da taberna.', 'Chegaste ontem e já metes conversa? Gosto disso.']);
 	if (h.par === o.id) return escolher(['Estava mesmo a pensar em ti.', 'Que horas são estas? Anda cá.', 'Tens terra no casaco. Outra vez.']);
 	if (h.arena >= 5 && Math.random() < 0.4) return 'Olha quem é. O cinto fica-te bem.'; if (h.fama >= 40 && Math.random() < 0.5) return 'És tu que cantas na taberna! Assina-me aqui.'; if (o.d.loja && Math.random() < 0.6) return 'Passa pela minha loja. Faço-te um preço de amigo.'; if (amorEntre(h, o) >= 40) return escolher(['Ah. És tu.', 'Já tinhas demorado mais.']); return escolher(o.d.frases);
 }
 function mostrarDialogo(fala, bom) {
 	const h = jogo.corpo, o = comQuem; escrever('d-quem', `${o.d.idade} anos, ${o.d.profissao}. ${faseAmor(h, o)}.` + (o.par && o.par !== h.id ? ` ${o.casado ? 'Vive' : 'Anda'} com ${pessoa(o.par).primeiro}.` : '')); const am = compativeis(h, o) ? amorEntre(h, o) : h.afinidade[o.id]; $('d-amor').firstElementChild.style.width = am + '%'; escrever('d-fala', fala || '...');
-	$('opcoes').replaceChildren(...opcoesCom(h, o).map(op => el('button', { onclick: () => { const r = op.faz(); mostrarDialogo(r.t, r.bom); atualizar(); if (['Anda comigo', 'Convidar para sair', 'Fica por aqui'].includes(op.texto) && r.bom) setTimeout(() => jogo.janela === 'dialogo' && fecharJanela(true), 900); } }, op.texto, op.nota ? el('small', { textContent: op.nota }) : null)));
+	$('opcoes').replaceChildren(...opcoesCom(h, o).map(op => el('button', { className: op.poder ? 'poder' : '', onclick: () => { if (op.poder) return op.faz(); const r = op.faz(); despertar(); mostrarDialogo(r.t, r.bom); atualizar(); if (['Anda comigo', 'Convidar para sair', 'Fica por aqui'].includes(op.texto) && r.bom) setTimeout(() => jogo.janela === 'dialogo' && fecharJanela(true), 900); } }, op.texto, op.nota ? el('small', { textContent: op.nota }) : null)));
 	o.fala = ''; if (bom === false) som('nao');
 }
+
+// A primeira conversa a sério acorda o poder
+function despertar() { const eu = jogo.eu; if (eu.poder || jogo.corpo !== eu) return; eu.poder = true; verObjetivo(eu); som('nivel'); efeito('nivel', eu.x, eu.y); eu.registar('Ouviu o que alguém estava a pensar'); avisar('Ouviste o que ia naquela cabeça. E se entrasses?'); }
 
 let lojaAbertaId = '';
 function abrirLoja(id) { lojaAbertaId = id; abrirJanela('loja'); mostrarLoja(); }
@@ -112,27 +115,28 @@ function mostrarVida() {
 	c.push(el('div', { className: 'numeros' }, num(h.nivel, `nível, ${h.xp} / ${xpPara(h.nivel)}`), num(Math.floor(h.fama), 'fama'), num(Math.floor(h.dinheiro) + ' €', h.d.profissao)));
 	c.push(el('p', { textContent: `${tituloPalco(h)}. ${tituloArena(h)}. ${id ? nomeDaLoja(id) + '.' : 'Sem loja.'} ${par ? `${h.casado ? 'Casou' : 'Namora'} com ${par.primeiro}.` : 'Coração livre.'} ${h.fundo ? `Desceu ao piso ${h.fundo}.` : ''}` }));
 	for (const p in NOMES_PERICIA) { const n = nivelPericia(h.pericias[p]), a = 12 * n * n, b = 12 * (n + 1) * (n + 1); c.push(el('div', { className: 'pericia' }, NOMES_PERICIA[p], el('i', { '--v': n >= 10 ? 100 : (h.pericias[p] - a) / (b - a) * 100 }), el('b', { textContent: n }))); }
-	c.push(el('h3', { textContent: 'O que quer da vida' }), el('div', { className: 'chips' }, ...Object.keys(OBJETIVOS).map(s => el('button', { textContent: OBJETIVOS[s][0], 'aria-pressed': h.sonho === s, onclick: () => { if (h.sonho !== s) { h.sonho = s; h.objetivo = 0; while (h.objetivo < OBJETIVOS[s][1].length && OBJETIVOS[s][1][h.objetivo][1](h)) h.objetivo++; } mostrarVida(); atualizar(); } }))));
+	c.push(el('h3', { textContent: 'O que quer da vida' }), el('div', { className: 'chips' }, ...Object.keys(OBJETIVOS).filter(s => s !== 'novo' || h.sonho === s).map(s => el('button', { textContent: OBJETIVOS[s][0], 'aria-pressed': h.sonho === s, onclick: () => { if (h.sonho !== s) { h.sonho = s; h.objetivo = 0; while (h.objetivo < OBJETIVOS[s][1].length && OBJETIVOS[s][1][h.objetivo][1](h)) h.objetivo++; } mostrarVida(); atualizar(); } }))));
 	c.push(el('h3', { textContent: 'Gente chegada' }), el('ul', {}, ...jogo.gente.filter(o => o !== h).sort((a, b) => h.afinidade[b.id] + amorEntre(h, b) - h.afinidade[a.id] - amorEntre(h, a)).slice(0, 4).map(o => el('li', { textContent: `${o.primeiro}, ${o.d.profissao}: ${faseAmor(h, o).toLowerCase()}` }))));
 	c.push(el('h3', { textContent: 'Diário' }), el('ul', {}, ...h.diario.map(d => el('li', { textContent: d.join('  ') })))); if (noticias.length) c.push(el('h3', { textContent: 'Correio da Vila' }), el('ul', {}, ...noticias.slice(0, 5).map(n => el('li', { textContent: `${n.hora}  ${n.t}` })))); $('v-corpo').replaceChildren(...c);
 }
 
 // --- HUD
 function mudou() {
-	const h = jogo.corpo; document.body.dataset.modo = jogo.modo; $('lista').hidden = !!h; $('ficha').hidden = jogo.modo !== 'observar'; $('hud').hidden = $('lado').hidden = jogo.modo !== 'controlar'; largarJoy(); rato.premido = false; if (jogo.janela) fecharJanela(true);
+	const h = jogo.corpo; document.body.dataset.modo = jogo.modo; $('largar-sair').hidden = !jogo.possesso; $('ficha').hidden = jogo.modo !== 'observar'; $('hud').hidden = $('lado').hidden = jogo.modo !== 'controlar'; largarJoy(); rato.premido = false; if (jogo.janela) fecharJanela(true);
 	if (h) { $('retrato').src = retratos[h.id]; escrever('nome', h.nome); jogo.alvo = jogo.modo === 'controlar' ? jogo.procurarAlvo() : null; } atualizar(); guardar();
 }
 const corBarra = v => v < 25 ? '#b3301f' : v < 50 ? '#c98a2b' : '#5f8a4a';
 function atualizar() {
 	escrever('hora', horaTexto()); escrever('dia', 'Dia ' + (Math.floor(jogo.tempo / 24) + 1)); $('pausa').setAttribute('aria-pressed', jogo.pausado); $('som').classList.toggle('mudo', audio.mudo); const v = jogo.velocidade; if (!jogo.janela) document.querySelectorAll('.vel').forEach((b, i) => b.setAttribute('aria-pressed', !jogo.pausado && v === VELS[i]));
-	const h = jogo.corpo; if (!h) return jogo.gente.forEach((o, i) => { const t = o.descricao(); if (cartoes[i].textContent !== t) cartoes[i].textContent = t; });
+	const h = jogo.corpo; if (!h) return;
 	for (const k of ['energia', 'comida', 'social']) for (const s of ['', '2']) { const e = $(k + s); e.style.setProperty('--v', h[k].toFixed(1)); e.style.setProperty('--c', corBarra(h[k])); }
 	if (jogo.modo === 'observar') { escrever('quem', `${h.d.idade} anos, ${h.d.profissao}. ${horaCurta(h.d.inicio)} às ${horaCurta(h.d.fim)}. ${Math.floor(h.dinheiro)} €`); escrever('que', h.descricao()); escrever('porque', h.motivo ? `Porquê: ${h.motivo}.` : ''); return; }
 	const vm = vidaMax(h), mm = manaMax(h); $('globo-vida').firstElementChild.style.setProperty('--v', h.vida / vm * 100); $('globo-vida').lastElementChild.textContent = Math.ceil(h.vida); $('globo-mana').firstElementChild.style.setProperty('--v', h.mana / mm * 100); $('globo-mana').lastElementChild.textContent = Math.floor(h.mana);
 	document.querySelectorAll('.golpe').forEach((b, i) => { const g = GOLPES[i]; b.classList.toggle('fechado', h.nivel < g.nivel || !!jogo.duelo && g.arena === false); b.classList.toggle('sem', h.mana < g.mana); b.lastElementChild.style.setProperty('--e', Math.max(0, (h.recarga[g.id] || 0) / g.espera)); });
 	$('pocao').lastElementChild.textContent = h.pocoes; $('xp').firstElementChild.style.width = h.xp / xpPara(h.nivel) * 100 + '%'; escrever('eu-nome', `${h.primeiro}, nível ${h.nivel}`); escrever('eu-que', h.estado === FAZER || naCripta(h) || h.carro ? h.descricao() : nomeLocal(localEm(h))); escrever('eu-dinheiro', Math.floor(h.dinheiro) + ' €');
-	const a = jogo.alvo; escrever('acao', a ? a.texto : 'Nada aqui perto'); $('acao').disabled = !a || !!jogo.janela;
+	const a = jogo.alvo; escrever('acao', a ? a.texto : 'Nada aqui perto'); $('acao').disabled = !a || !!jogo.janela; const v2 = jogo.janela ? null : jogo.alcancavel(); $('poder').hidden = !v2; if (v2) escrever('poder', `Entrar na cabeça ${v2.d.g === 'a' ? 'da' : 'do'} ${v2.primeiro}`);
 	const [tit, passos] = OBJETIVOS[h.sonho]; if (naCripta(h)) { const r = jogo.monstros.filter(m => naCripta(m) && m.vida > 0).length; escrever('obj-titulo', `Catacumbas, piso ${cripta.piso}`); escrever('obj-texto', r ? 'Encontra a escada para baixo' : 'O piso está limpo'); escrever('obj-nota', r ? `${r} ${r === 1 ? 'coisa mexe-se' : 'coisas mexem-se'} no escuro` : ''); }
+	else if (h === jogo.eu && h.recado) { const o = pessoa(h.recado.para); escrever('obj-titulo', 'Recado'); escrever('obj-texto', `Leva ${h.recado.coisa} ${aoA(o)}`); escrever('obj-nota', o.descricao()); }
 	else if (h.objetivo < passos.length) { escrever('obj-titulo', tit); escrever('obj-texto', passos[h.objetivo][0]); escrever('obj-nota', passos[h.objetivo][2](h) || ''); } else { escrever('obj-titulo', tit); escrever('obj-texto', 'Sonho cumprido. Escolhe outro na ficha de vida.'); escrever('obj-nota', ''); }
 	desenharMapa(h);
 }
@@ -147,7 +151,7 @@ function desenharMapa(h) {
 	else { for (const o of jogo.gente) if (o !== h && !naCripta(o)) ponto(o, 0.45, h.par === o.id ? '#ff8a7a' : '#d8c9a8'); const d = destinoDoObjetivo(h); if (d) { const dx = d.x - h.x, dy = d.y - h.y, q = Math.hypot(dx, dy) / T, l = Math.min(1, 19 / q); ponto({ x: h.x + dx * l, y: h.y + dy * l }, 1 + Math.sin(performance.now() / 250) * 0.2, '#f0cf6a'); } }
 	ponto(h, 0.75, '#fff');
 }
-function destinoDoObjetivo(h) { const [px, py] = portas[{ loja: h.objetivo === 4 ? 'capela' : lojaDe(h) || (lojas.loja1.dono ? 'loja2' : 'loja1'), palco: 'taberna', arena: 'arena', amor: '' }[h.sonho]] || []; return px ? { x: px * T + 16, y: py * T + 16 } : null; }
+function destinoDoObjetivo(h) { if (h === jogo.eu && h.recado) return pessoa(h.recado.para); const [px, py] = portas[{ loja: h.objetivo === 4 ? 'capela' : lojaDe(h) || (lojas.loja1.dono ? 'loja2' : 'loja1'), palco: 'taberna', arena: 'arena', amor: '' }[h.sonho]] || []; return px ? { x: px * T + 16, y: py * T + 16 } : null; }
 
 // --- O concerto: quatro cordas, notas que caem, uma voz que sai certa ou desafinada
 const PISTAS = [['KeyA', 'ArrowLeft', 'Digit1'], ['KeyS', 'ArrowDown', 'Digit2'], ['KeyD', 'ArrowUp', 'Digit3'], ['KeyF', 'ArrowRight', 'Digit4']], CORES_P = ['#d2483c', '#e0a43c', '#7fae5a', '#5f93d2'], LETRAS = ['A', 'S', 'D', 'F'];
@@ -184,25 +188,47 @@ function acabarConcerto(desistiu) {
 $('pauta').addEventListener('pointerdown', e => { e.preventDefault(); const r = $('pauta').getBoundingClientRect(); cantar(limitar(Math.floor((e.clientX - r.left) / r.width * 4), 0, 3)); }); $('c-sair').onclick = () => acabarConcerto(true);
 
 // --- Botões
-$('pausa').onclick = pausar; document.querySelectorAll('.vel').forEach((b, i) => b.onclick = () => velocidade(i)); $('som').onclick = () => { mudarMudo(); atualizar(); }; $('telhados').onclick = verTelhados; $('controlar').onclick = $('largar').onclick = () => { ligarSom(); jogo.alternar(); }; $('sair').onclick = $('sair2').onclick = () => jogo.sair(); $('seguinte').onclick = () => jogo.saltar(1); $('ver-vida').onclick = $('abrir-vida').onclick = abrirVida; $('abrir-mochila').onclick = abrirMochila; $('abrir-ajuda').onclick = () => abrirJanela('ajuda');
+$('pausa').onclick = pausar; document.querySelectorAll('.vel').forEach((b, i) => b.onclick = () => velocidade(i)); $('som').onclick = () => { mudarMudo(); atualizar(); }; $('controlar').onclick = $('largar').onclick = () => { ligarSom(); jogo.alternar(); }; $('sair').onclick = $('sair2').onclick = () => jogo.voltar(); $('poder').onclick = usarPoder; $('ver-vida').onclick = $('abrir-vida').onclick = abrirVida; $('abrir-mochila').onclick = abrirMochila; $('abrir-ajuda').onclick = () => abrirJanela('ajuda');
 document.querySelectorAll('.golpe').forEach((b, i) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (e.pointerType === 'mouse') rato.dentro = false; else rato.toque = true; golpe(i); })); $('pocao').onclick = () => { if (!jogo.janela) { beberPocao(jogo.corpo); atualizar(); } };
 $('acao').addEventListener('pointerdown', e => { e.preventDefault(); ligarSom(); botaoAcao(); }); $('acao').addEventListener('click', e => { if (e.detail === 0) jogo.interagir(); });
-let certeza = false; $('recomecar').onclick = () => { if (!certeza) { certeza = true; escrever('recomecar', 'Tens a certeza? Carrega outra vez'); return; } gravar = false; try { localStorage.removeItem(CHAVE); } catch (e) { /* nada a apagar */ } location.reload(); };
-function zonaLivre() { const largo = L > 760; if (jogo.modo === 'controlar') return largo ? { x: concerto ? (L - 450) / 2 : L / 2, y: concerto ? A * 0.5 : A * 0.46 } : { x: L / 2, y: concerto ? A * 0.26 : A * 0.44 }; if (!$('entrada').hidden) return { x: L / 2, y: A * 0.4 }; const p = $(jogo.corpo ? 'ficha' : 'lista').getBoundingClientRect(); return largo ? { x: (p.right + L) / 2, y: A / 2 } : { x: L / 2, y: (70 + p.top) / 2 }; }
+function zonaLivre() { const largo = L > 760; if (jogo.modo === 'controlar') return largo ? { x: concerto ? (L - 450) / 2 : L / 2, y: concerto ? A * 0.5 : A * 0.46 } : { x: L / 2, y: concerto ? A * 0.26 : A * 0.44 }; if (!$('entrada').hidden) return { x: L / 2, y: A * 0.4 }; const p = $('ficha').getBoundingClientRect(); return largo ? { x: (p.right + L) / 2, y: A / 2 } : { x: L / 2, y: (70 + p.top) / 2 }; }
 
-// --- Entrada: quatro vidas prontas a começar
-function comecar(id, posse) {
-	$('entrada').hidden = true; ligarSom(); jogo.pausado = false; const h = id && pessoa(id); if (!h) { cam.d = 34; mudou(); return; }
-	if (posse === 'novo') { h.parar(); const o = { tiago: 'arena', leonor: 'taberna', beatriz: 'loja1' }[id], p = o ? { x: portas[o][0] * T + 16, y: (portas[o][1] + 2) * T + 16 } : { x: 33 * T, y: 23.6 * T }, [x, y] = celulaLivre(p); h.x = x * T + 16; h.y = y * T + 16; h.energia = Math.max(h.energia, 70); h.comida = Math.max(h.comida, 65); }
-	jogo.entrar(h); if (posse) jogo.alternar(); mudarDeSitio(); cam.d = 22; if (posse === 'novo') avisar(OBJETIVOS[h.sonho][1][h.objetivo][0]);
+// --- Entrada: continuar, ou criar quem vais ser
+function comecar(novo) {
+	$('entrada').hidden = true; ligarSom(); jogo.pausado = false; const eu = jogo.eu, h = !novo && pessoa(jogoGuardado.corpo) || eu;
+	if (novo) { const [x, y] = celulaLivre({ x: 33 * T, y: 23.6 * T }); eu.x = x * T + 16; eu.y = y * T + 16; eu.registar('Chegou à vila'); }
+	jogo.corpo = h; jogo.modo = 'controlar'; if (h !== eu) h.tomar(); mudou(); mudarDeSitio(); cam.d = 22;
+	if (novo) { noticia(`Chegou gente nova: ${eu.nome} alugou o quarto da taberna.`); avisar('Ninguém te conhece. Mete conversa com alguém.'); }
 }
-for (const [id, t, s] of [['beatriz', 'Abrir uma loja', 'Beatriz, padeira. Está farta de vender o pão dos outros.'], ['leonor', 'Subir ao palco', 'Leonor, estudante. Canta no duche e a rua inteira ouve.'], ['tiago', 'Lutar na arena', 'Tiago, mecânico. Quer o cinto da Helena.'], ['gil', 'Viver um amor', 'Gil, cantor. A Valentina dança e ele esquece-se da letra.']])
-	$('vidas').append(el('button', { id: 'vida-' + id, onclick: () => { if (jogoGuardado) { const h = pessoa(id); jogo.entrar(h); $('entrada').hidden = true; ligarSom(); jogo.alternar(); mudarDeSitio(); cam.d = 22; } else comecar(id, 'novo'); } }, el('img', { src: retratos[id], alt: '' }), el('span', {}, el('b', { textContent: t }), el('small', { textContent: s }))));
-$('livre').onclick = () => comecar('', false);
-if (jogoGuardado) { $('continuar').hidden = false; const h = pessoa(jogoGuardado.corpo); $('continuar').textContent = `Continuar: ${h ? h.primeiro + ', ' : ''}dia ${Math.floor(jogo.tempo / 24) + 1}, ${horaTexto()}`; $('continuar').onclick = () => comecar(jogoGuardado.corpo, h && jogoGuardado.modo === 'controlar' ? 'volta' : false); }
+const molde = { g: 'a', idade: 26, pele: '', cabelo: '', camisa: '', penteado: '', roupa: '', chapeu: '', rosto: '' };
+const pessoaCriada = () => { const a = { cab: molde.penteado, chapeu: molde.chapeu }; if (molde.roupa === 'colete') a.colete = 1; else if (molde.roupa) a.saia = molde.roupa; if (molde.rosto) a[molde.rosto] = 1; const { g, pele, cabelo, camisa } = molde; return { ...RECEM_CHEGADO, nome: $('n-nome').value.trim().replace(/\s+/g, ' ') || $('n-nome').placeholder, idade: +molde.idade, g, pele, cabelo, camisa, aspeto: a }; };
+function mostrarMolde() {
+	for (const b of $('criar').querySelectorAll('[data-q]')) b.setAttribute('aria-pressed', molde[b.dataset.q] === b.dataset.v);
+	$('n-idade').value = molde.idade; escrever('n-anos', molde.idade + ' anos'); $('n-corpo').src = fazerRetrato(pessoaCriada(), 220, 360, true);
+}
+function sortear() {
+	molde.g = escolher(['a', 'o']); molde.idade = 20 + Math.floor(Math.random() * 20); for (const q of ['pele', 'cabelo', 'camisa']) molde[q] = escolher(CRIAR[q]); const m = molde.g === 'a';
+	molde.penteado = escolher(m ? ['medio', 'longo', 'ondas', 'rabo', 'coque'] : ['', '', 'medio']); molde.roupa = escolher(m ? ['', 'media', 'comprida'] : ['', 'colete']); molde.chapeu = escolher(['', '', 'boina', 'palha', 'fedora']); molde.rosto = escolher(m ? ['', '', 'oculos'] : ['', 'oculos', 'bigode', 'barba']);
+	$('n-nome').placeholder = escolher(CRIAR.nomes[molde.g]); mostrarMolde();
+}
+function mostrarCriar() { $('volta').hidden = true; $('criar').hidden = false; sortear(); }
+{
+	const NOMES = { g: 'Corpo', pele: 'Pele', cabelo: 'Cabelo', penteado: 'Penteado', camisa: 'Cor da roupa', roupa: 'Roupa', chapeu: 'Chapéu', rosto: 'Rosto' }, opcoes = { ...CRIAR, g: [['a', 'Mulher'], ['o', 'Homem']] };
+	for (const q in NOMES) $('n-campos').append(el('div', { className: 'campo', role: 'group', 'aria-label': NOMES[q] }, el('span', { textContent: NOMES[q] }), el('div', { className: 'chips' }, ...opcoes[q].map((o, i) => {
+		const cor = typeof o === 'string', b = el('button', { type: 'button', className: cor ? 'cor' : '', textContent: cor ? '' : o[1], 'aria-label': cor ? `${NOMES[q]} ${i + 1}` : o[1], onclick: () => { molde[q] = b.dataset.v; if (q === 'g') $('n-nome').placeholder = escolher(CRIAR.nomes[molde.g]); mostrarMolde(); } }); b.dataset.q = q; b.dataset.v = cor ? o : o[0]; if (cor) b.style.setProperty('--c', o); return b;
+	}))));
+	$('n-idade').oninput = e => { molde.idade = e.target.value; escrever('n-anos', molde.idade + ' anos'); }; $('n-sorte').onclick = sortear;
+	$('criar').onsubmit = e => { e.preventDefault(); if (jogo.eu) return; const h = criarEu(pessoaCriada()); retratos.eu = fazerRetrato(h.d); document.activeElement.blur(); comecar(true); };
+}
+const apagarJogo = () => { gravar = false; try { localStorage.removeItem(CHAVE); } catch (e) { /* nada a apagar */ } location.reload(); };
+const confirmar = (id, faz) => { let certeza = false; $(id).onclick = () => { if (certeza) return faz(); certeza = true; escrever(id, 'Apaga este jogo. Carrega outra vez'); }; };
+confirmar('recomecar', apagarJogo); confirmar('outra', apagarJogo);
+if (jogo.eu) { $('criar').hidden = true; $('volta').hidden = false; $('continuar').textContent = `Continuar: ${jogo.eu.primeiro}, dia ${Math.floor(jogo.tempo / 24) + 1}, ${horaTexto()}`; $('continuar').onclick = () => comecar(false); } else mostrarCriar();
 
 // --- Arranque
 const medir = () => { porMedir = true; }; addEventListener('resize', medir); new ResizeObserver(medir).observe(tela); document.addEventListener('visibilitychange', () => { if (document.hidden) guardar(); }); addEventListener('pagehide', guardar);
 document.fonts.load('600 40px "Grenze Gotisch"').then(() => { for (const id in edificios3d) { const m = edificios3d[id].placa.material; m.map.dispose(); m.map = m.emissiveMap = texPlaca(lojas[id] ? nomeDaLoja(id) : EDIFICIOS[id].nome, lojas[id] && lojas[id].tipo ? TIPOS_LOJA[lojas[id].tipo].cor : EDIFICIOS[id].cor); m.needsUpdate = true; } }).catch(() => {});
+// Vila nova: pouco mais de uma hora de vida antes de abrir a porta. Só aqui, com tudo carregado: quem se encontra já solta corações e notícias.
+if (!jogoGuardado) { for (let i = 0; i < 700; i++) jogo.passo(0.1); for (const h of jogo.gente) h.fala = ''; noticias.length = flutuantes.length = 0; $('noticia').hidden = true; $('aviso').classList.remove('ver'); }
 dimensionar(); mudou(); requestAnimationFrame(quadro);
-window.vila = { jogo, pontos, cam, cripta, lojas, rato, pessoa, comecar, clicar, irPara, paraEcra, get concerto() { return concerto; } }; // para testes e curiosos
+window.vila = { jogo, pontos, cam, cripta, lojas, rato, pessoa, comecar, criarEu, clicar, irPara, paraEcra, get concerto() { return concerto; } }; // para testes e curiosos

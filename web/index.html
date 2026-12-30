@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Vila Possessão</title>
-<meta name="claude:search" content="Jogo de ação e vida em 3D isométrico, em português, para jogar no browser. Entras na cabeça de um dos 16 habitantes de uma vila gótica dos anos 30: abres uma loja, cantas na taberna, lutas na arena, namoras e desces às catacumbas a combater esqueletos e a apanhar saque. Parecido com Diablo e com The Sims.">
+<meta name="claude:search" content="Jogo de ação e vida em 3D isométrico, em português, para jogar no browser. Crias uma personagem sem profissão, chegas a uma vila gótica dos anos 30, fazes a tua vida e, quando te chegas a alguém, podes entrar-lhe na cabeça.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -20,16 +20,11 @@
   <button id="abrir-ajuda" aria-label="Ajuda">?</button>
 </header>
 
-<section id="lista" class="ferro">
-  <header><h2>Em que cabeça entras?</h2><button id="telhados">Abrir telhados</button></header>
-  <div id="pessoas" class="rola"></div>
-</section>
-
 <section id="ficha" class="ferro rola" hidden>
   <header><img id="retrato" alt=""><div><h2 id="nome"></h2><p id="quem"></p></div></header>
   <p id="que"></p><p id="porque"></p>
   <div class="barras"><div>Energia<i id="energia"></i></div><div>Comida<i id="comida"></i></div><div>Social<i id="social"></i></div></div>
-  <nav><button id="controlar" class="forte">Controlar</button><button id="ver-vida">Vida</button><button id="seguinte">Seguinte</button><button id="sair">Sair</button></nav>
+  <nav><button id="controlar" class="forte">Controlar</button><button id="ver-vida">Vida</button><button id="sair">Voltar a mim</button></nav>
 </section>
 
 <aside id="lado" hidden>
@@ -56,7 +51,8 @@
   </div>
   <div class="globo mana" id="globo-mana" title="Energia dos golpes"><i></i><b></b></div>
   <button id="acao" disabled>Nada aqui perto</button>
-  <div id="largar-sair"><button id="largar">Largar</button><button id="sair2">Sair</button></div>
+  <button id="poder" hidden></button>
+  <div id="largar-sair" hidden><button id="largar">Só observar</button><button id="sair2">Voltar a mim</button></div>
 </div>
 
 <div id="aviso" role="status"></div>
@@ -77,13 +73,15 @@
       <li><b>Clica no chão</b> para andar, numa pessoa para falar, num monstro para o atacar. No telemóvel, toca ou usa o joystick.</li>
       <li><b>Botão direito</b> lança o fogo-fátuo. As teclas 1 a 4 usam os quatro golpes e Q bebe uma poção.</li>
       <li><b>E</b> interage com o que está perto. <b>I</b> abre a mochila e <b>C</b> a ficha de vida. <b>G</b> gere a tua loja.</li>
+      <li><b>O teu poder</b> acorda na primeira conversa. Chega-te a alguém e carrega em <b>P</b>, ou escolhe "Entrar na cabeça" quando falas. O teu corpo fica em transe. <b>Esc</b> traz-te de volta.</li>
+      <li><b>Sem profissão:</b> leva recados, faz biscates onde houver um posto livre e dorme no quarto da taberna.</li>
       <li><b>Loja:</b> há duas à venda, a nascente. Só vende com alguém ao balcão: tu ou um aprendiz.</li>
       <li><b>Palco:</b> na Taberna da Lua, das 17:00 às 2:30. Acerta nas notas com A S D F ou com os dedos.</li>
       <li><b>Arena:</b> treina no saco para ganhar força e sobe ao ringue. São cinco adversários até ao cinto.</li>
       <li><b>Amor:</b> elogia, oferece flores, convida para sair. Quem namora contigo passeia de braço dado e desce contigo às catacumbas.</li>
       <li><b>Catacumbas:</b> a escada está na Capela Velha. Há arcas, monstros e, de três em três pisos, o Coveiro.</li>
     </ul>
-    <p class="teclado">Também: WASD andar, Shift+clique atacar parado, Tab observar ou controlar, N pessoa seguinte, Espaço pausa, T telhados, M som.</p>
+    <p class="teclado">Também: WASD andar, Shift+clique atacar parado, Tab observar ou controlar quem possuis, Espaço pausa, T telhados, M som.</p>
     <button id="recomecar">Recomeçar do primeiro dia</button>
   </div>
 </section>
@@ -94,12 +92,23 @@
   <div id="c-fim" hidden></div>
 </section>
 
-<section id="entrada">
+<section id="entrada" class="rola">
   <div>
     <h1>Vila Possessão</h1>
-    <p>Escolhe uma vida. Entras na cabeça de alguém e ela passa a ser tua.</p>
-    <div id="vidas"></div>
-    <nav><button id="continuar" class="forte" hidden></button><button id="livre">Escolher outra pessoa</button></nav>
+    <div id="volta" hidden>
+      <p>O teu corpo ficou onde o deixaste.</p>
+      <nav><button id="continuar" class="forte"></button><button id="outra">Criar outra pessoa</button></nav>
+    </div>
+    <form id="criar" autocomplete="off" hidden>
+      <img id="n-corpo" alt="A tua personagem">
+      <div id="n-campos">
+        <h2>Quem és tu?</h2>
+        <p>Chegas à vila sem profissão e sem ninguém à tua espera.</p>
+        <div class="campo"><label for="n-nome">Nome</label><input id="n-nome" maxlength="18" spellcheck="false" enterkeyhint="done"></div>
+        <div class="campo"><label for="n-idade">Idade</label><div><input id="n-idade" type="range" min="18" max="75"><output id="n-anos" for="n-idade"></output></div></div>
+      </div>
+      <nav><button class="forte">Chegar à vila</button><button type="button" id="n-sorte">Sortear</button></nav>
+    </form>
   </div>
 </section>
 

@@ -100,7 +100,7 @@ const grupo = (pai, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.pos
 const tomC = (cor, f) => tom(cor[0] === '#' ? cor : '#808080', f);
 
 function criarBoneco(d, tipo = 'gente') {
-	const a = ASPETO[d.id] || {}, raiz = new THREE.Group(), corpo = grupo(raiz), m = mat({ roughness: 0.8 }), b = { raiz, corpo, m, tipo, luz: 0 };
+	const a = d.aspeto || ASPETO[d.id] || {}, raiz = new THREE.Group(), corpo = grupo(raiz), m = mat({ roughness: 0.8 }), b = { raiz, corpo, m, tipo, luz: 0 };
 	if (tipo === 'morcego') return bonecoMorcego(b);
 	const osso = tipo === 'esqueleto', gh = tipo === 'carnical', ac = tipo === 'acolito', cov = tipo === 'coveiro', mulher = d.g === 'a', gente = tipo === 'gente' || tipo === 'lutador';
 	const pele = osso ? '#d9d0b4' : gh ? '#7d8a6c' : ac ? '#2a2130' : cov ? '#8f9484' : d.pele, cam = osso ? '#5a4c38' : gh ? '#4a3b33' : ac ? '#4a1626' : cov ? '#23262b' : d.camisa, cab = d.cabelo || '#222';

@@ -1,24 +1,35 @@
 # Vila Possessão
 
-Um RPG de ação em 3D, visto de cima como o Diablo, que corre no navegador. Entras na cabeça de um
-habitante de uma vila portuguesa dos anos 30 e a vida dele passa a ser tua. Quando o largas, ele
-continua a viver sozinho: trabalha, come, dorme, namora, canta e vai às compras.
+Um RPG de ação em 3D, visto de cima como o Diablo, que corre no navegador. Crias a tua personagem e
+chegas a uma vila portuguesa dos anos 30 sem profissão e sem conhecer ninguém. Fazes a tua vida e
+descobres que consegues entrar na cabeça dos outros. À tua volta, 16 habitantes vivem sozinhos:
+trabalham, comem, dormem, namoram, cantam e vão às compras.
 
 Abre `index.html`. Não precisa de instalação, de servidor nem de internet.
 
 Parte do protótipo 2D, que continua jogável em `original-2d.html`: vêm de lá a ideia, a gente, o mapa
-e a simulação do dia a dia. O motor 3D, o combate, as catacumbas e as quatro vidas são novos.
+e a simulação do dia a dia. O motor 3D, o combate, as catacumbas e as vidas são novos.
 
-## As quatro vidas
+## Como começa
 
-| Vida | Quem | O que se faz |
-|---|---|---|
-| Abrir uma loja | Beatriz | Compra uma loja, encomenda stock, escolhe o preço, atende ao balcão ou contrata um aprendiz. O que trouxeres das catacumbas também se vende. |
-| Subir ao palco | Leonor | Canta na Taberna da Lua, num jogo de ritmo. A fama traz mais público e mais dinheiro. |
-| Lutar na arena | Tiago | Treina no saco e sobe a escada de adversários até ao cinto da Helena. |
-| Viver um amor | Gil | Elogios, flores, sair a dois, namoro e casamento. Quem anda contigo segue-te e luta ao teu lado. |
+1. **Crias a personagem**: nome, idade, corpo, pele, cabelo, roupa, chapéu e rosto. Dormes no quarto
+   alugado da taberna.
+2. **Mexes na vila com as tuas mãos**: conversas, levas recados, fazes biscates em qualquer posto de
+   trabalho livre, namoras, lutas ou abres uma loja em teu nome.
+3. **O poder acorda na primeira conversa.** A partir daí podes entrar na cabeça de quem estiver mesmo
+   ao pé de ti, com `P`, com o botão roxo ou no meio de uma conversa. O teu corpo fica em transe até
+   voltares. Nas catacumbas o poder não responde.
 
-Podes começar com qualquer outra pessoa e misturar tudo: ninguém fica preso a um caminho.
+## O que se pode ser
+
+Tu, ou qualquer pessoa que possuas:
+
+| Vida | O que se faz |
+|---|---|
+| Lojista | Compra uma loja, encomenda stock, escolhe o preço, atende ao balcão ou contrata um aprendiz. O que trouxeres das catacumbas também se vende. |
+| Artista | Canta na Taberna da Lua, num jogo de ritmo. A fama traz mais público e mais dinheiro. |
+| Lutador | Treina no saco e sobe a escada de adversários até ao cinto da Helena. |
+| Coração | Elogios, flores, sair a dois, namoro e casamento. Quem anda contigo segue-te e luta ao teu lado. |
 
 Debaixo da capela há **catacumbas** que mudam a cada descida, com monstros, baús, itens de várias
 raridades e um chefe de três em três pisos.
@@ -31,7 +42,9 @@ raridades e um chefe de três em três pisos.
 | Golpes | `1` a `4`, botão direito para o fogo | barra de baixo |
 | Usar o que está perto | `E` | botão vermelho |
 | Poção, mochila, vida | `Q`, `I`, `C` | barra de baixo |
-| Possuir ou largar | `Tab` | Largar |
+| Entrar na cabeça de alguém | `P` | botão roxo |
+| Voltar ao teu corpo | `Esc` | Voltar a mim |
+| Só observar quem possuis | `Tab` | Só observar |
 | Pausa, telhados, som | `Espaço`, `T`, `M` | barra de cima |
 
 O jogo grava sozinho, no próprio navegador.
@@ -53,7 +66,7 @@ Scripts simples, sem compilação, carregados por esta ordem:
 
 ## Testes
 
-Precisam do Playwright. Jogam a sério: abrem uma loja, dão um concerto, ganham um combate, casam-se e
+Precisam do Playwright. Jogam a sério: criam uma personagem, usam o poder, abrem uma loja, dão um concerto, ganham um combate, casam-se e
 descem às catacumbas. Correm-se a partir desta pasta, `web/`.
 
 ```
