@@ -52,6 +52,11 @@ O jogo grava sozinho, no próprio navegador.
 O jogo baixa a resolução sozinho em aparelhos lentos. Para forçar a qualidade: `index.html?q=media`
 ou `index.html?q=alta`.
 
+
+## Interiores
+
+Ao passar uma porta, a rua desaparece e fica só a sala, com a luz da hora a entrar pelas janelas. Para sair, clica em «Sair», no escuro à frente da porta, ou anda até lá.
+
 ## Ficheiros
 
 Scripts simples, sem compilação, carregados por esta ordem:
@@ -61,6 +66,7 @@ Scripts simples, sem compilação, carregados por esta ordem:
 - `js/vida.js`: perícias, lojas, romance, concertos, objetivos
 - `js/combate.js`: golpes, monstros, itens, catacumbas, arena
 - `js/som.js`, `js/modelos.js`, `js/cena.js`: som, bonecos e imagem, tudo gerado por código
+- `js/interiores.js`: o interior dos 21 edifícios. Cada um tem a sua entrada em `ESTILO` (chão, paredes, cores, móveis e luzes); as duas lojas mudam conforme o negócio, em `estiloLoja`
 - `js/jogo.js`, `js/ui.js`: controlos, gravação, ciclo principal e janelas
 - `lib/`, `fontes/`: three.js e duas letras, com as licenças ao lado
 

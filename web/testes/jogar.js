@@ -49,6 +49,19 @@ const TESTES = {
 		const r = await p.evaluate(() => new Promise(fim => { const g = render.getContext(), px = new Uint8Array(4), luz = []; let i = 0; const ver = () => { g.bindFramebuffer(g.FRAMEBUFFER, null); let s = 0; for (let k = 1; k < 8; k++) { g.readPixels(tela.width * k / 8 | 0, tela.height * k / 8 | 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); s += px[0] + px[1] + px[2]; } luz.push(s); if (++i > 8) return fim({ luz, largura: tela.width }); if (i === 2 || i === 4) lento = 9; if (i === 6) dispatchEvent(new Event('resize')); requestAnimationFrame(ver); }; requestAnimationFrame(ver); }));
 		certo(r.luz.every(s => s > 60), 'quadro preto: ' + JSON.stringify(r)); certo(r.largura < 960, 'a resolução não baixou'); return r;
 	},
+	async interiores(p) { // entra e sai de todos os edifícios: sala própria, rua escondida, caminho livre, porta que leva à rua
+		await nascer(p); const r = await p.evaluate(async () => {
+			const q = n => new Promise(f => { const g = () => n-- ? requestAnimationFrame(g) : f(); g(); }), maus = [], vistos = {}; jogo.velocidade = 1; const h = jogo.eu; let pior = 0;
+			for (const id in EDIFICIOS) {
+				const [px, py] = portas[id]; h.parar(); h.destino = null; h.x = px * T + 16; h.y = (py - 1) * T + 16; const t = performance.now(); interior(id); pior = Math.max(pior, performance.now() - t); await q(2); const i = interiores[id], fora = vila3d.children.filter(o => o.visible), m = [];
+				if (jogo.interior !== id || fora.length !== 1 || fora[0] !== edificios3d[id].g || !i.g.visible) m.push('a rua não desapareceu'); let pts = 0; i.g.traverse(o => { if (o.geometry) { const a = o.geometry.attributes.position; pts += a.count; for (let k = 0; k < a.array.length; k++) if (!isFinite(a.array[k])) { m.push('peça partida'); break; } } }); if (pts < 6000) m.push('sala vazia: ' + pts); if (!i.luzes.length) m.push('sem luzes');
+				for (const [o, b] of bonecos) if (b.raiz.visible && edificioEm(o) !== id) m.push('vê-se gente da rua'); const c = paraEcra(px * T + 16, (py + 1) * T, 0); if (c.x < 0 || c.y < 0 || c.x > L || c.y > A) m.push('a porta ficou fora do ecrã');
+				for (const a of pontos.filter(a => a.local === id && a.tipo !== 'carta')) if (!caminho(h, a).length) m.push('não se chega a ' + a.tipo); vistos[i.g.children.length + ':' + pts] = 1;
+				clicar(c.x, c.y, false); if (!h.destino) m.push('clicar na porta não fez nada'); else { const d = h.destino; if (edificioEm(d)) m.push('a porta não leva à rua'); h.x = d.x; h.y = d.y; h.destino = null; } await q(2); if (jogo.interior || vila3d.children.some(o => !o.visible)) m.push('a rua não voltou'); if (m.length) maus.push(id + ': ' + [...new Set(m)].join(', '));
+			}
+			lojas.loja1.dono = 'eu'; const chaves = []; for (const t of ['flores', 'discos', 'armas']) { lojas.loja1.tipo = t; chaves.push(interior('loja1').chave); } return { maus, n: Object.keys(interiores).length, diferentes: Object.keys(vistos).length, chaves, pior: Math.round(pior) };
+		}); certo(!r.maus.length && r.n === 21 && r.diferentes === 21 && r.chaves.join() === 'flores,discos,armas', JSON.stringify(r)); return r;
+	},
 	async loja(p) {
 		await ser(p, 'beatriz');
 		await p.evaluate(() => { const h = jogo.corpo, w = pontos.find(q => q.local === 'loja1' && q.tipo === 'compras'); h.x = w.x; h.y = w.y; h.dinheiro = 300; jogo.tempo = 33; });

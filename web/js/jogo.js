@@ -3,7 +3,7 @@
 const VELS = [1, 3, 10, 30], ALCANCE = 60;
 const rato = { x: 0, y: 0, mundo: null, alvo: null, premido: false, toque: false, repetir: 0 };
 const jogo = {
-	gente: [], carros: [], monstros: [], projeteis: [], chao: [], tempo: 16.6, corpo: null, modo: 'vila', pausado: false, vel: 0, telhados: true, alvo: null, alfa: {}, evento: null, duelo: null, janela: '',
+	gente: [], carros: [], monstros: [], projeteis: [], chao: [], tempo: 16.6, corpo: null, modo: 'vila', pausado: false, vel: 0, telhados: true, alvo: null, alfa: {}, interior: '', evento: null, duelo: null, janela: '',
 	get hora() { return this.tempo % 24; },
 	get velocidade() {
 		if (this.pausado || this.janela) return 0;
@@ -147,7 +147,7 @@ function andarParaDestino(h, dt) {
 }
 // Que edifício (com o telhado posto) está debaixo do cursor
 function edificioNoEcra(x, y) {
-	raio.setFromCamera({ x: x / L * 2 - 1, y: 1 - y / A * 2 }, camara); const o = raio.ray.origin, d = raio.ray.direction;
+	if (jogo.interior) return ''; raio.setFromCamera({ x: x / L * 2 - 1, y: 1 - y / A * 2 }, camara); const o = raio.ray.origin, d = raio.ray.direction;
 	for (let a = 4; a > 0; a -= 0.2) { const k = (a - o.y) / d.y, cx = Math.floor(o.x + d.x * k), cz = Math.floor(o.z + d.z * k); if (cx < 0 || cz < 0 || cx >= LARG || cz >= ALT) continue; const id = edif[idx(cx, cz)]; if (id && jogo.alfa[id] > 0.5 && a < edificios3d[id].H + 1) return id; }
 	return '';
 }
@@ -163,7 +163,7 @@ function gentePerto(x, y, max = 34) {
 }
 function bestaPerto(x, y, max = 42) {
 	let m = null, d = max; const h = jogo.corpo;
-	for (const o of jogo.monstros) { if (o.vida <= 0 || naCripta(o) !== naCripta(h) || naCripta(o) && !cripta.visto[idx(cel(o.x), cel(o.y))]) continue; const p = paraEcra(o.x, o.y, o.b.chefe ? 1.2 : 0.8), k = Math.hypot(p.x - x, (p.y - y) * 0.7) - (o.b.chefe ? 26 : 0); if (k < d) { d = k; m = o; } }
+	for (const o of jogo.monstros) { if (o.vida <= 0 || naCripta(o) !== naCripta(h) || jogo.interior && edificioEm(o) !== jogo.interior || naCripta(o) && !cripta.visto[idx(cel(o.x), cel(o.y))]) continue; const p = paraEcra(o.x, o.y, o.b.chefe ? 1.2 : 0.8), k = Math.hypot(p.x - x, (p.y - y) * 0.7) - (o.b.chefe ? 26 : 0); if (k < d) { d = k; m = o; } }
 	return m;
 }
 const bestaMaisPerto = (h, max) => { let m = null, d = max; for (const o of jogo.monstros) if (o.vida > 0 && naCripta(o) === naCripta(h)) { const k = dist(o, h); if (k < d && aVista(h, o)) { d = k; m = o; } } return m; };
@@ -181,7 +181,12 @@ function clicar(x, y, segurar) { // clique ou toque no mundo, com alguém contro
 	if (!segurar && rato.saque) { const i = rato.saque; return irPara(i, { perto: () => dist(i, h) < 26, faz: () => jogo.chao.includes(i) && apanhar(h, i) }); }
 	const o = segurar || jogo.duelo ? null : gentePerto(x, y); if (o) return irPara(o, { perto: () => dist(o, h) < 36 && edificioEm(o) === edificioEm(h), faz: () => abrirDialogo(o) });
 	const ed = naCripta(h) ? '' : edificioNoEcra(x, y); if (ed) { if (segurar && h.destino) return; const [px, py] = portas[ed]; return irPara({ x: px * T + 16, y: (py - 1) * T + 16 }); }
-	const p = paraMundo(x, y); if (!p || !segurar && dist(p, h) < 6) return;
+	const p = paraMundo(x, y); if (p && jogo.interior) { // lá dentro: a porta (e o escuro à frente dela) leva à rua; o resto fica dentro da sala
+		const [ex, ey, w, a] = EDIFICIOS[jogo.interior].rect, [px, py] = portas[jogo.interior], s = paraEcra(px * T + 16, (py + 1) * T, 0);
+		if (!jogo.duelo && (Math.hypot(s.x - x, s.y - y) < 46 || p.y > (ey + a) * T || p.x > (ex + w) * T)) { if (!segurar) irPara({ x: px * T + 16, y: (py + 1) * T + 16 }); return; }
+		p.x = Math.max(p.x, (ex + 1) * T + 9); p.y = Math.max(p.y, (ey + 1) * T + 9);
+	}
+	if (!p || !segurar && dist(p, h) < 6) return;
 	if (!segurar && !jogo.duelo) {
 		const perto = (l, r) => l.filter(q => dist(q, p) < r).sort((a, b) => dist(a, p) - dist(b, p))[0], fim = (q, a, r = 30) => irPara(q, { perto: () => dist(q, h) < r, faz: () => jogo.interagir(a()) });
 		if (naCripta(h)) { const b = perto(cripta.baus.filter(q => !q.aberto), 30); if (b) return fim(b, () => ({ tipo: 'bau', o: b }), 48); if (dist(cripta.saida, p) < 26) return fim(cripta.saida, () => ({ tipo: 'descer' })); if (dist(cripta.entrada, p) < 26) return fim(cripta.entrada, () => ({ tipo: 'subir' })); }
@@ -262,6 +267,12 @@ function quadro(agora) {
 	if (!document.hidden && real > 0.034 && real < 0.5) lento += real; else lento = Math.max(0, lento - real * 1.5);
 	if (lento > 2.5 && escalaRes > 0.5) { lento = 0; escalaRes *= 0.8; porMedir = true; }
 }
+// dentro de casa a câmara mostra a sala inteira, se couber; se não, segue quem controlas
+function enquadrar(h) {
+	const [x, y, w, a] = EDIFICIOS[jogo.interior].rect, H = edificios3d[jogo.interior].H, lado = (w + a) * Math.SQRT1_2, v = 2 * Math.tan(camara.fov * Math.PI / 360), estreito = L / A < 0.8 ? 1.22 : 1;
+	const cabe_ = Math.max((lado + 0.8) / (v * L / A), (lado * 0.69 + H * 0.73 + 0.6) / (v * (L > 760 ? 0.78 : 0.9))) / estreito, d = Math.min(cabe_, 22) * cam.alvoH / 17 * (concerto ? 0.86 : 1), segue = limitar(1.1 - d / cabe_, 0.1, 0.85);
+	return { d, x: ((x + w / 2) * (1 - segue) + h.x * U * segue - H * 0.16) * T, y: ((y + a / 2) * (1 - segue) + h.y * U * segue - H * 0.16) * T };
+}
 function atualizarMundo(dt) {
 	const kx = eixo('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft'), ky = eixo('KeyS', 'ArrowDown', 'KeyW', 'ArrowUp'), h = jogo.corpo, r = Math.SQRT1_2;
 	const jx = joy.x || kx, jy = joy.y || ky, vx = (jx + jy) * r, vy = (jy - jx) * r; // o ecrã está rodado 45 graus em relação ao mapa
@@ -282,7 +293,10 @@ function atualizarMundo(dt) {
 	if (concerto) passoConcerto(dt);
 	if (jogo.modo === 'controlar') jogo.alvo = jogo.procurarAlvo();
 	const k = 1 - Math.exp(-7 * dt), c = zonaLivre();
-	if (h) { const lx = h.x, ly = h.y; cam.x += (lx - cam.x) * k; cam.y += (ly - cam.y) * k; cam.d += (cam.alvoH * (h.carro ? 1.45 : jogo.modo === 'observar' ? 1.12 : concerto ? 0.86 : 1) - cam.d) * k * 0.6; }
+	// passar uma porta: fecha-se o pano, e a sala (ou a rua) aparece já no lugar
+	const sala = h && !h.carro && !naCripta(h) ? edificioEm(h) : ''; if (sala !== jogo.interior) { jogo.interior = sala; mudarDeSitio(); if (sala) { const q = enquadrar(h); cam.x = q.x; cam.y = q.y; cam.d = q.d; } else cam.d = Math.min(cam.d, cam.alvoH); }
+	if (sala) { const q = enquadrar(h); cam.x += (q.x - cam.x) * k; cam.y += (q.y - cam.y) * k; cam.d += (q.d - cam.d) * k; }
+	else if (h) { const lx = h.x, ly = h.y; cam.x += (lx - cam.x) * k; cam.y += (ly - cam.y) * k; cam.d += (cam.alvoH * (h.carro ? 1.45 : jogo.modo === 'observar' ? 1.12 : concerto ? 0.86 : 1) - cam.d) * k * 0.6; }
 	else { const t = performance.now() / 1000; cam.x = (35 + Math.sin(t * 0.05) * 7) * T; cam.y = (19 + Math.cos(t * 0.06) * 3) * T; cam.d = 25; }
 	cam.dx += (c.x - L / 2 - cam.dx) * k; cam.dy += (c.y - A / 2 - cam.dy) * k;
 	const meu = h ? edificioEm(h) : '', tapa = h && !naCripta(h) && !meu ? telhadoAFrente(h) : ''; for (const id in EDIFICIOS) jogo.alfa[id] = aproximar(jogo.alfa[id], id === meu ? 0 : id === tapa ? 0.3 : jogo.telhados ? 1 : 0, dt * 4);

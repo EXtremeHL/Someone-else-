@@ -180,7 +180,7 @@ class Habitante {
   chegar() { this.anda = false; if (this.ponto) this.fazer(this.ponto); else this.estado = PARADO; }
   fazer(p) {
     const q = p.tipo === this.d.posto && this.horario && !this.controlado ? 'trabalhar' : ATIVIDADE_DO_PONTO[p.tipo], fora = !p.local.startsWith('casa');
-    Object.assign(this, { x: p.x, y: p.y, atividade: q, estado: FAZER, tempo: 0, dir: { x: 0, y: 1 } });
+    Object.assign(this, { x: p.x, y: p.y, atividade: q, estado: FAZER, tempo: 0, dir: { x: 0, y: p.tipo === 'aula' ? -1 : 1 } });
     if (q === 'comer' && fora) this.dinheiro = Math.max(0, this.dinheiro - 6);
     if (q === 'compras') {
       if (lojas[p.local]) venderA(this, p.local); else this.dinheiro = Math.max(0, this.dinheiro - 8);

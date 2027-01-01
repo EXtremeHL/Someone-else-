@@ -54,17 +54,31 @@ const MAT = {
 	liso: mat(), metal: mat({ roughness: 0.38, metalness: 0.75 }),
 	parede: mat({ map: TEX.reboco, bumpMap: TEX.reboco, bumpScale: 1.2 }), telha: mat({ map: TEX.telha, bumpMap: TEX.telha, bumpScale: 3 }),
 	pedra: mat({ map: TEX.pedra, bumpMap: TEX.pedra, bumpScale: 3 }), madeira: mat({ map: TEX.madeira, bumpMap: TEX.madeira, bumpScale: 1.5 }), laje: mat({ map: TEX.laje, bumpMap: TEX.laje, bumpScale: 2.5, roughness: 0.72 }),
-	folha: mat({ roughness: 1, flatShading: true }),
+	folha: mat({ roughness: 0.9, side: THREE.DoubleSide, alphaTest: 0.5, map: telaTextura(256, 256, (c, w, h) => { // ramo de folhas; o canto branco serve o tronco
+		const r = semente(61); c.fillStyle = 'rgba(200,200,200,.06)'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, h - 36, 36, 36);
+		for (let i = 0; i < 130; i++) { const a = r() * 6.283, d = Math.pow(r(), 0.7) * 96, x = 146 + Math.cos(a) * d, y = 112 + Math.sin(a) * d; c.save(); c.translate(x, y); c.rotate(a + (r() - 0.5) * 1.6); c.fillStyle = cinza(165 + r() * 90); c.beginPath(); c.ellipse(0, 0, 13 + r() * 7, 5.5 + r() * 3, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.stroke(); c.restore(); }
+	}, false) }),
 };
+// folhas e ervas mexem-se com o vento
+const VENTO = { value: 0 };
+const vento = (m, f = 0.06) => { m.onBeforeCompile = s => { s.uniforms.vento = VENTO; s.vertexShader = 'uniform float vento;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+	#ifdef USE_INSTANCING
+	float fase = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .9;
+	#else
+	float fase = position.x + position.z;
+	#endif
+	transformed.x += sin(vento * 1.7 + fase + position.y * 2.) * ${f.toFixed(3)} * position.y; transformed.z += cos(vento * 1.3 + fase * 1.3 + position.x * 3.) * ${(f * 0.6).toFixed(3)} * position.y;`);
+	s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; return m; }; // as duas faces da folha apanham a mesma luz
+vento(MAT.folha, 0.02);
 
 // --- Molde: junta muitas peças numa só geometria com cor por vértice
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _n3 = new THREE.Matrix3();
 const PECAS = {};
 const peca = (k, f) => PECAS[k] || (PECAS[k] = (g => g.index ? g.toNonIndexed() : g)(f()));
 class Molde {
-	constructor() { this.p = []; this.n = []; this.c = []; this.u = []; }
+	constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.b = null; } // b: sítio em relação ao qual as peças são postas
 	juntar(g, cor, x, y, z, { rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1 } = {}, uv) {
-		_m4.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz)); _n3.getNormalMatrix(_m4);
+		_m4.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz)); if (this.b) _m4.premultiply(this.b); _n3.getNormalMatrix(_m4);
 		const P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv; _c.set(cor); const { r, g: gr, b } = _c;
 		for (let i = 0; i < P.count; i++) {
 			_v.fromBufferAttribute(P, i).applyMatrix4(_m4); this.p.push(_v.x, _v.y, _v.z);
@@ -76,14 +90,19 @@ class Molde {
 	// x, z ao centro; y na base
 	caixa(cor, x, y, z, w, h, d, o = {}) { const F = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; return this.juntar(peca('cx', () => new THREE.BoxGeometry(1, 1, 1)), cor, x, y + h / 2, z, { ...o, sx: w, sy: h, sz: d }, i => { const f = F[Math.floor(i / 6)], e = o.uv || 0.5; return [f[0] * e, f[1] * e]; }); }
 	cil(cor, x, y, z, r0, r1, h, o = {}, lados = 10) { const k = (r1 / r0).toFixed(2); return this.juntar(peca('ci' + k + lados, () => new THREE.CylinderGeometry(r1 / r0, 1, 1, lados)), cor, x, y + h / 2, z, { sx: r0 * (o.ex || 1), sy: h, sz: r0 * (o.ez || 1), rx: o.rx, ry: o.ry, rz: o.rz }); }
+	barra(cor, x, y, z, X, Y, Z, r, lados = 6) { const d = new THREE.Vector3(X - x, Y - y, Z - z), h = d.length(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); return this.cil(cor, (x + X) / 2, (y + Y) / 2 - h / 2, (z + Z) / 2, r, r, h, { rx: e.x, ry: e.y, rz: e.z }, lados); }
 	bola(cor, x, y, z, r, o = {}, d = 10) { return this.juntar(peca('bo' + d, () => new THREE.SphereGeometry(1, d, Math.max(6, d - 2))), cor, x, y, z, { ...o, sx: r * (o.ex || 1), sy: r * (o.ey || 1), sz: r * (o.ez || 1) }); }
 	rocha(cor, x, y, z, r, o = {}) { return this.juntar(peca('ro', () => new THREE.IcosahedronGeometry(1, 1)), cor, x, y, z, { ...o, sx: r * (o.ex || 1), sy: r * (o.ey || 1), sz: r * (o.ez || 1) }); }
 	calota(cor, x, y, z, r, ate, o = {}) { return this.juntar(peca('ca' + ate, () => new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, ate)), cor, x, y, z, { ...o, sx: r * (o.ex || 1), sy: r * (o.ey || 1), sz: r * (o.ez || 1) }); }
 	face(cor, pts, uvs) { // triângulo ou quadrilátero
+		if (this.b) pts = pts.map(p => _v.set(...p).applyMatrix4(this.b).toArray());
 		_c.set(cor); const a = new THREE.Vector3(...pts[0]), n = new THREE.Vector3(...pts[1]).sub(a).cross(new THREE.Vector3(...pts[2]).sub(a)).normalize();
 		for (const i of pts.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) { this.p.push(...pts[i]); this.n.push(n.x, n.y, n.z); this.c.push(_c.r, _c.g, _c.b); this.u.push(...uvs[i]); }
 		return this;
 	}
+	// cartão com um ramo de folhas; a luz bate como se a copa fosse redonda
+	ramo(cor, x, y, z, t, n, r) { const a = r() * 6.283, b = (r() - 0.5) * 2, c = Math.cos(a), s = Math.sin(a), q = Math.cos(b), w = Math.sin(b), p = (u, v) => [x + (c * u - s * w * v) * t, y + q * v * t, z + (s * u + c * w * v) * t], k = this.n.length; this.face(cor, [p(-1, -1), p(1, -1), p(1, 1), p(-1, 1)], [[0.16, 0.16], [1, 0.16], [1, 1], [0.16, 1]]); for (let i = k; i < this.n.length; i += 3) { this.n[i] = n[0]; this.n[i + 1] = n[1]; this.n[i + 2] = n[2]; } return this; }
+	liso_(de) { for (let i = de; i < this.u.length; i++) this.u[i] = 0.05; return this; } // daqui para trás usa o canto branco
 	geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); return g; }
 	malha(m, sombra = true) { const o = new THREE.Mesh(this.geo(), m); o.castShadow = sombra; o.receiveShadow = true; return o; }
 	get vazio() { return !this.p.length; }
