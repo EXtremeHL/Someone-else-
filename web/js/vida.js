@@ -169,7 +169,7 @@ function opcoesCom(a, b) {
 		if (acompanhantes(a).length >= 2) return dizer('Já levas gente a mais.', false);
 		b.parar(); b.segue = a; return dizer(juntos ? 'Contigo, até ao cemitério.' : 'Vamos a isso.', true);
 	} });
-	if (b.id === 'sofia' || b.id === 'iris') r.push({ texto: 'Comprar poção de vida', nota: '12 €', faz: () => {
+	if (b.id === 'sofia' || b.id === 'iris') r.push({ texto: 'Comprar um chá quente', nota: '12 €', faz: () => {
 		if (a.dinheiro < 12) return dizer('Fiado, só amanhã.', false);
 		a.dinheiro -= 12; a.pocoes++; som('moeda'); return dizer(b.id === 'sofia' ? 'Um gole de cada vez. É receita médica.' : 'Receita da minha avó. Não perguntes.', true);
 	} });
@@ -207,7 +207,7 @@ Object.assign(Habitante.prototype, {
 		const p = this.estado === FAZER && this.ponto && this.ponto.tipo;
 		if (p === 'palco') { this.pericias.voz += h * 9; this.fama = Math.min(100, this.fama + h * 0.8); this.social = Math.min(100, this.social + h * 8); }
 		else if (p === 'danca') { this.pericias.charme += h * 6; this.fama = Math.min(100, this.fama + h * 0.6); }
-		else if (p === 'treino') { const antes = nivelPericia(this.pericias.forca); treinarPericia(this, 'forca', h * 16); this.energia -= h * 7; if (nivelPericia(this.pericias.forca) > antes) this.vida = vidaMax(this); }
+		else if (p === 'treino') { treinarPericia(this, 'forca', h * 16); this.energia -= h * 7; }
 		else if (this.d.loja && this.aFazer('trabalhar')) this.pericias.negocio += h * 2;
 	},
 	sonhar(r, h, tarde, capricho) {
@@ -256,8 +256,6 @@ Object.assign(Habitante.prototype, {
 		andarNaRota(this, dt, Math.min(260, 100 + k * 1.2));
 	},
 	recuperar(dt) {
-		this.vida = Math.min(vidaMax(this), this.vida + dt * (this.dorme ? 4 : emCombate(this) ? 0.4 : 1.6));
-		this.mana = Math.min(manaMax(this), this.mana + dt * (this.aFazer('trabalhar') ? 2 : 4.5));
 		this.dorido = Math.max(0, this.dorido - dt * 5); this.golpe = Math.max(0, this.golpe - dt * 3.4); this.gelo = Math.max(0, this.gelo - dt);
 		for (const k in this.recarga) if (this.recarga[k] > 0) this.recarga[k] -= dt;
 	},

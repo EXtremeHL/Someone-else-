@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Vila Possessão</title>
-<meta name="claude:search" content="Jogo de ação e vida em 3D isométrico, em português, para jogar no browser. Crias uma personagem sem profissão, chegas a uma vila gótica dos anos 30, fazes a tua vida e, quando te chegas a alguém, podes entrar-lhe na cabeça.">
+<meta name="claude:search" content="Jogo calmo de vida numa vila, em 3D isométrico, em português, para jogar no browser. Crias uma personagem sem profissão, chegas a uma vila portuguesa dos anos 30, fazes a tua vida e, quando te chegas a alguém, podes entrar-lhe na cabeça.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -16,7 +16,7 @@
   <div id="relogio"><b id="hora">17:00</b><span id="dia">Dia 1</span></div>
   <button id="pausa" aria-pressed="false" aria-label="Pausa"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M2 1h4v12H2zM8 1h4v12H8z"/></svg></button>
   <button class="vel" aria-pressed="true">1x</button><button class="vel" aria-pressed="false">3x</button><button class="vel" aria-pressed="false">10x</button><button class="vel" aria-pressed="false">30x</button>
-  <button id="som" aria-label="Som"><svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1.5 5.5h3L9 2v12l-4.5-3.5h-3z" fill="currentColor"/><path class="onda" d="M12 5c1.5 1.5 1.5 4.5 0 6M14.5 3c3 3 3 7 0 10"/></svg></button>
+  <button id="som" aria-label="Música e som" title="Música e som (M)"><svg width="28" height="16" viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1.5 5.5h3L9 2v12l-4.5-3.5h-3z" fill="currentColor"/><path class="onda" d="M12 5c1.5 1.5 1.5 4.5 0 6"/><path class="nota" d="M20 12.5V3l5-1.5v9.5M20 12.5a1.8 1.5 0 1 1-1.8-1.5 1.8 1.5 0 0 1 1.8 1.5zM25 11a1.8 1.5 0 1 1-1.8-1.5A1.8 1.5 0 0 1 25 11z"/></svg></button>
   <button id="abrir-ajuda" aria-label="Ajuda">?</button>
 </header>
 
@@ -34,22 +34,23 @@
 
 <div id="hud" hidden>
   <div id="joy" role="application" aria-label="Joystick para andar"><i></i></div>
-  <div class="globo vida" id="globo-vida" title="Vida"><i></i><b></b></div>
   <div id="barra" class="ferro">
     <div id="linha">
       <button class="golpe" data-n="0" title="Rodopio (1)"><svg viewBox="0 0 32 32"><path d="M16 5a11 11 0 1 1-10.5 14M5 25l.5-6 6 .5M16 10v6l4 3"/></svg><kbd>1</kbd><em></em></button>
       <button class="golpe" data-n="1" title="Fogo-fátuo (2 ou botão direito)"><svg viewBox="0 0 32 32"><path d="M17 4c1 6 8 8 8 15a9 9 0 0 1-18 0c0-4 3-6 4-9 2 2 2 4 2 5 3-2 5-6 4-11z"/></svg><kbd>2</kbd><em></em></button>
       <button class="golpe" data-n="2" title="Investida (3)"><svg viewBox="0 0 32 32"><path d="M3 11h9M2 16h12M3 21h9M16 7l11 9-11 9 4-9z"/></svg><kbd>3</kbd><em></em></button>
       <button class="golpe" data-n="3" title="Hálito da cripta (4)"><svg viewBox="0 0 32 32"><path d="M16 3v26M5 9.5l22 13M27 9.5l-22 13M12 5l4 4 4-4M12 27l4-4 4 4"/></svg><kbd>4</kbd><em></em></button>
-      <button id="pocao" title="Poção de vida (Q)"><svg viewBox="0 0 32 32"><path d="M13 4h6M14 4v7c-4 2-7 5-7 10a9 8 0 0 0 18 0c0-5-3-8-7-10V4M8 20h16"/></svg><kbd>Q</kbd><u>2</u></button>
-      <button id="abrir-mochila" title="Mochila (I)"><svg viewBox="0 0 32 32"><path d="M8 12h16l2 16H6zM11 12c0-9 10-9 10 0M12 18h8"/></svg><kbd>I</kbd></button>
-      <button id="abrir-vida" title="Vida e perícias (C)"><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="5"/><path d="M6 28c0-13 20-13 20 0"/></svg><kbd>C</kbd></button>
+      <button id="pocao" title="Beber um chá (Q)"><svg viewBox="0 0 32 32"><path d="M6 13h17v7a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7zM23 15h2a3.5 3.5 0 0 1 0 7h-2M11 9c-2-2 2-3 0-5M17 9c-2-2 2-3 0-5"/></svg><span>Chá</span><kbd>Q</kbd><u>2</u></button>
+      <button id="abrir-mochila" title="Mochila (I)"><svg viewBox="0 0 32 32"><path d="M8 12h16l2 16H6zM11 12c0-9 10-9 10 0M12 18h8"/></svg><span>Mochila</span><kbd>I</kbd></button>
+      <button id="abrir-vida" title="Vida e perícias (C)"><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="5"/><path d="M6 28c0-13 20-13 20 0"/></svg><span>Vida</span><kbd>C</kbd></button>
     </div>
     <div id="xp"><i></i></div>
     <div id="estado"><span id="eu-nome"></span><span id="eu-que"></span><span id="eu-dinheiro"></span></div>
-    <div class="barras fina"><div>Energia<i id="energia2"></i></div><div>Comida<i id="comida2"></i></div><div>Social<i id="social2"></i></div></div>
+    <div id="medidores">
+      <div id="m-energia"><svg viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 1 1 10 4.5a6.5 6.5 0 0 0 9 10z"/></svg><p>Energia<span id="diz-energia"></span></p><i id="energia2"></i></div>
+      <div id="m-comida"><svg viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 0 1-5 7H9a8 8 0 0 1-5-7zM9 8c-1.5-1.5 1.5-2.5 0-4M14 8c-1.5-1.5 1.5-2.5 0-4"/></svg><p>Comida<span id="diz-comida"></span></p><i id="comida2"></i></div>
+    </div>
   </div>
-  <div class="globo mana" id="globo-mana" title="Energia dos golpes"><i></i><b></b></div>
   <button id="acao" disabled>Nada aqui perto</button>
   <button id="poder" hidden></button>
   <div id="largar-sair" hidden><button id="largar">Só observar</button><button id="sair2">Voltar a mim</button></div>
@@ -71,7 +72,8 @@
   <div class="rola">
     <ul>
       <li><b>Clica no chão</b> para andar, numa pessoa para falar, num monstro para o atacar. No telemóvel, toca ou usa o joystick.</li>
-      <li><b>Botão direito</b> lança o fogo-fátuo. As teclas 1 a 4 usam os quatro golpes e Q bebe uma poção.</li>
+      <li><b>Botão direito</b> lança o fogo-fátuo. As teclas 1 a 4 usam os quatro golpes, que só aparecem na barra quando há perigo.</li>
+      <li><b>Energia e comida:</b> dorme ou bebe um chá (Q) quando te cansares, e come quando tiveres fome. De barriga vazia cansas-te mais depressa. Ninguém morre: quem chega ao fim das forças adormece e acorda na clínica.</li>
       <li><b>E</b> interage com o que está perto. <b>I</b> abre a mochila e <b>C</b> a ficha de vida. <b>G</b> gere a tua loja.</li>
       <li><b>O teu poder</b> acorda na primeira conversa. Chega-te a alguém e carrega em <b>P</b>, ou escolhe "Entrar na cabeça" quando falas. O teu corpo fica em transe. <b>Esc</b> traz-te de volta.</li>
       <li><b>Sem profissão:</b> leva recados, faz biscates onde houver um posto livre e dorme no quarto da taberna.</li>
@@ -81,7 +83,7 @@
       <li><b>Amor:</b> elogia, oferece flores, convida para sair. Quem namora contigo passeia de braço dado e desce contigo às catacumbas.</li>
       <li><b>Catacumbas:</b> a escada está na Capela Velha. Há arcas, monstros e, de três em três pisos, o Coveiro.</li>
     </ul>
-    <p class="teclado">Também: WASD andar, Shift+clique atacar parado, Tab observar ou controlar quem possuis, Espaço pausa, T telhados, M som.</p>
+    <p class="teclado">Também: WASD andar, Shift+clique atacar parado, Tab observar ou controlar quem possuis, Espaço pausa, T telhados, M música e som.</p>
     <button id="recomecar">Recomeçar do primeiro dia</button>
   </div>
 </section>
@@ -120,6 +122,7 @@
 <script src="js/vida.js"></script>
 <script src="js/combate.js"></script>
 <script src="js/som.js"></script>
+<script src="js/musica.js"></script>
 <script src="js/modelos.js"></script>
 <script src="js/cena.js"></script>
 <script src="js/interiores.js"></script>

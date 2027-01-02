@@ -41,11 +41,11 @@ raridades e um chefe de três em três pisos.
 | Andar, atacar, falar | clicar | tocar, ou o joystick |
 | Golpes | `1` a `4`, botão direito para o fogo | barra de baixo |
 | Usar o que está perto | `E` | botão vermelho |
-| Poção, mochila, vida | `Q`, `I`, `C` | barra de baixo |
+| Chá, mochila, vida | `Q`, `I`, `C` | barra de baixo |
 | Entrar na cabeça de alguém | `P` | botão roxo |
 | Voltar ao teu corpo | `Esc` | Voltar a mim |
 | Só observar quem possuis | `Tab` | Só observar |
-| Pausa, telhados, som | `Espaço`, `T`, `M` | barra de cima |
+| Pausa, telhados, música e som | `Espaço`, `T`, `M` | barra de cima |
 
 O jogo grava sozinho, no próprio navegador.
 
@@ -57,6 +57,18 @@ ou `index.html?q=alta`.
 
 Ao passar uma porta, a rua desaparece e fica só a sala, com a luz da hora a entrar pelas janelas. Para sair, clica em «Sair», no escuro à frente da porta, ou anda até lá.
 
+## Energia e comida
+
+Não há barras de vida. O painel mostra só a energia e a comida: dorme ou bebe um chá quando te cansares,
+e come quando tiveres fome. De barriga vazia cansas-te mais depressa. No ringue e nas catacumbas as
+pancadas cansam; quem chega ao fim das forças adormece e acorda na clínica, sem perder dinheiro.
+
+## Música
+
+Temas calmos de viola, piano, flauta e caixinha de música: uns de manhã, outros à tarde e à noite, e
+outros no café, na padaria, na taberna e nas catacumbas. O botão do som (`M`) alterna entre tudo, só os
+sons e silêncio.
+
 ## Ficheiros
 
 Scripts simples, sem compilação, carregados por esta ordem:
@@ -66,6 +78,7 @@ Scripts simples, sem compilação, carregados por esta ordem:
 - `js/vida.js`: perícias, lojas, romance, concertos, objetivos
 - `js/combate.js`: golpes, monstros, itens, catacumbas, arena
 - `js/som.js`, `js/modelos.js`, `js/cena.js`: som, bonecos e imagem, tudo gerado por código
+- `js/musica.js`: os sete temas, em `TEMAS`, e os instrumentos que os tocam. `temasDoSitio` escolhe o que se ouve
 - `js/interiores.js`: o interior dos 21 edifícios. Cada um tem a sua entrada em `ESTILO` (chão, paredes, cores, móveis e luzes); as duas lojas mudam conforme o negócio, em `estiloLoja`
 - `js/jogo.js`, `js/ui.js`: controlos, gravação, ciclo principal e janelas
 - `lib/`, `fontes/`: three.js e duas letras, com as licenças ao lado

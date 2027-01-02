@@ -4,8 +4,9 @@ const LAJE = 9;
 const naCripta = h => h.y > (CRIPTA_Y - 1) * T;
 const emCombate = h => h.emLuta > 0;
 const bonus = (h, k) => { let v = 0; for (const s in h.equip) { const i = h.equip[s]; if (i && i.bon[k]) v += i.bon[k]; } return v; };
-const vidaMax = h => 88 + h.nivel * 12 + nivelPericia(h.pericias.forca) * 9 + bonus(h, 'vida');
-const manaMax = h => 56 + h.nivel * 6 + bonus(h, 'mana');
+// Ninguém tem barra de vida: as pancadas cansam. Quanto mais fôlego, menos energia leva cada uma.
+const folego = h => 88 + h.nivel * 12 + nivelPericia(h.pericias.forca) * 9 + bonus(h, 'vida');
+const emPerigo = h => naCripta(h) || !!jogo.duelo || emCombate(h) || jogo.monstros.some(m => m.vida > 0 && dist(m, h) < 420);
 const danoDe = h => 8 + h.nivel * 2 + nivelPericia(h.pericias.forca) * 2.2 + (jogo.duelo ? 0 : bonus(h, 'dano'));
 const xpPara = n => Math.round(60 * Math.pow(n, 1.35));
 
@@ -17,7 +18,7 @@ const BASES = {
 	joia: [['Anel de prata', 'anel'], ['Amuleto de osso', 'amuleto'], ['Relógio parado', 'amuleto'], ['Anel de sinete', 'anel']],
 };
 const LENDAS = { arma: ['A Última Palavra', 'Dente do Coveiro'], corpo: ['Pele da Noite', 'Fato do Defunto Rico'], joia: ['Lágrima da Fadista', 'Meia-Noite e Um'] };
-const AFIXOS = { dano: ['dano', 'da Fúria', 3], vida: ['vida', 'do Touro', 14], mana: ['energia', 'do Bruxo', 10], armadura: ['armadura', 'do Rochedo', 4], roubo: ['vida por golpe', 'da Sanguessuga', 1.2], pes: ['% velocidade', 'do Fugitivo', 5], critico: ['% crítico', 'do Carrasco', 5] };
+const AFIXOS = { dano: ['dano', 'da Fúria', 3], vida: ['fôlego', 'do Touro', 14], mana: ['% rapidez nos golpes', 'do Bruxo', 10], armadura: ['armadura', 'do Rochedo', 4], roubo: ['alento por golpe', 'da Sanguessuga', 1.2], pes: ['% velocidade', 'do Fugitivo', 5], critico: ['% crítico', 'do Carrasco', 5] };
 let contaItens = 1;
 function gerarItem(piso, sorte = 0) {
 	const slot = escolher(['arma', 'corpo', 'joia']), x = Math.random() - sorte * 0.12 - piso * 0.008, rar = x < 0.03 ? 3 : x < 0.16 ? 2 : x < 0.52 ? 1 : 0;
@@ -34,15 +35,15 @@ function equipar(h, item) {
 	const i = h.mochila.indexOf(item), antes = h.equip[item.slot];
 	if (i < 0) return;
 	h.mochila.splice(i, 1); h.equip[item.slot] = item; if (antes) h.mochila.push(antes);
-	h.vida = Math.min(h.vida, vidaMax(h)); h.visual = 0; som('equipar');
+	h.visual = 0; som('equipar');
 }
 const LUGARES_MOCHILA = 16;
 
 function darXp(h, n) {
 	h.xp += n;
 	while (h.xp >= xpPara(h.nivel)) {
-		h.xp -= xpPara(h.nivel); h.nivel++; h.vida = vidaMax(h); h.mana = manaMax(h);
-		if (h === jogo.corpo) { avisar(`Nível ${h.nivel}! Mais vida, energia e dano.`); som('nivel'); efeito('nivel', h.x, h.y); }
+		h.xp -= xpPara(h.nivel); h.nivel++; h.energia = Math.min(100, h.energia + 20);
+		if (h === jogo.corpo) { avisar(`Nível ${h.nivel}! Cansas-te menos e bates melhor.`); som('nivel'); efeito('nivel', h.x, h.y); }
 	}
 }
 
@@ -85,11 +86,11 @@ class Monstro {
 	}
 	escolherAlvo() {
 		const h = jogo.corpo;
-		if (!h || !h.controlado || h.vida <= 0 || h.carro) return null;
+		if (!h || !h.controlado || h.carro) return null;
 		let m = null, d = this.acordado ? 560 : this.b.chefe ? 200 : 250;
 		if (this.cemiterio) d = 230;
 		for (const o of [h, ...acompanhantes(h)]) {
-			if (naCripta(o) !== naCripta(this) || o.vida <= 0 || this.ringue && o !== h) continue;
+			if (naCripta(o) !== naCripta(this) || this.ringue && o !== h) continue;
 			if (!this.ringue && edificioEm(o)) continue;
 			const k = dist(o, this) * (o === h ? 0.8 : 1);
 			if (k < d && (this.acordado || aVista(this, o))) { d = k; m = o; }
@@ -134,8 +135,8 @@ function magoar(m, dano, por, frio) {
 	if (m.vida <= 0) return;
 	const critico = Math.random() * 100 < 6 + bonus(por, 'critico'), d = Math.max(1, Math.round(dano * (critico ? 1.9 : 1) * (0.88 + Math.random() * 0.24)));
 	m.vida -= d; m.dorido = 1; m.acordado = true; por.emLuta = 4; if (frio) m.gelo = 3;
-	flutuar(m, critico ? d + '!' : String(d), critico ? '#ffcf4a' : '#fff1dc', critico); efeito(m.ringue ? 'suor' : 'sangue', m.x, m.y);
-	const r = bonus(por, 'roubo'); if (r && !jogo.duelo) por.vida = Math.min(vidaMax(por), por.vida + r);
+	efeito('suor', m.x, m.y); if (critico) flutuar(m, 'Em cheio!', '#ffcf4a');
+	const r = bonus(por, 'roubo'); if (r && !jogo.duelo) por.energia = Math.min(100, por.energia + r * 35 / folego(por));
 	som(m.ringue ? 'soco' : 'corte');
 	if (critico) tremer(0.18);
 	if (m.vida <= 0) morrer(m, por);
@@ -153,36 +154,34 @@ function morrer(m, por) {
 	if (Math.random() < 0.09) largar({ pocao: 1 });
 }
 function ferir(h, dano, por) {
-	if (h.vida <= 0 || h.investida) return;
+	if (h.investida || jogo.duelo && h.energia <= 0) return;
 	const d = Math.max(1, Math.round(dano * 100 / (100 + (jogo.duelo ? 0 : bonus(h, 'armadura')) * 4) * (0.85 + Math.random() * 0.3)));
-	h.vida -= d; h.dorido = 1; h.emLuta = 4;
-	flutuar(h, '-' + d, '#ff6a55'); efeito('sangue', h.x, h.y); som('dor');
+	h.energia = Math.max(0, h.energia - d * (jogo.duelo ? 60 : 35) / folego(h)); h.dorido = 1; h.emLuta = 4;
+	efeito('suor', h.x, h.y); som('dor');
 	if (h === jogo.corpo) tremer(0.22);
-	if (h.vida > 0) return;
-	h.vida = 0;
-	if (jogo.duelo) return;
+	if (h.energia > 0 || jogo.duelo) return;
 	if (h === jogo.corpo) return cair(h);
-	h.vida = vidaMax(h) * 0.4; h.segue = null; if (naCripta(h)) sairDaCripta(h); h.decidir();
-	avisar(`${h.primeiro} caiu e fugiu para a vila.`);
+	h.energia = 15; h.segue = null; if (naCripta(h)) sairDaCripta(h); h.decidir();
+	avisar(`${h.primeiro} já não podia mais e voltou para a vila.`);
 }
 function cair(h) {
-	const perda = Math.floor(h.dinheiro * 0.1);
-	som('morte'); dispensar(h); if (naCripta(h)) fecharCripta();
+	som('amor'); dispensar(h); if (naCripta(h)) fecharCripta();
 	const p = pontos.find(q => q.local === 'clinica' && q.tipo === 'convivio');
-	Object.assign(h, { x: p.x, y: p.y, vida: vidaMax(h) * 0.5, emLuta: 0, rota: [], destino: null });
-	h.dinheiro -= perda; h.energia = Math.max(10, h.energia - 15); h.registar('Acordou na clínica'); mudarDeSitio();
-	avisar(`Acordaste na clínica${perda ? `, com menos ${perda} €` : ''}. A Sofia diz que tiveste sorte.`);
+	Object.assign(h, { x: p.x, y: p.y, energia: 40, emLuta: 0, rota: [], destino: null });
+	h.registar('Adormeceu de cansaço'); mudarDeSitio();
+	avisar('Adormeceste de cansaço. Trouxeram-te à clínica, e a Sofia fez-te um chá.');
 }
 
 // --- Golpes de quem está possuído
 const GOLPES = [
-	{ id: 'rodopio', nome: 'Rodopio', mana: 16, espera: 2.5, nivel: 1, dica: 'Acerta em tudo à tua volta' },
-	{ id: 'fogo', nome: 'Fogo-fátuo', mana: 13, espera: 0.55, nivel: 1, dica: 'Bola de fogo na direção do rato', arena: false },
-	{ id: 'investida', nome: 'Investida', mana: 11, espera: 1.8, nivel: 2, dica: 'Atravessa os inimigos sem levar dano' },
-	{ id: 'gelo', nome: 'Hálito da cripta', mana: 26, espera: 6, nivel: 3, dica: 'Gela e fere em redor', arena: false },
+	{ id: 'rodopio', nome: 'Rodopio', espera: 2.5, nivel: 1, dica: 'Acerta em tudo à tua volta' },
+	{ id: 'fogo', nome: 'Fogo-fátuo', espera: 0.55, nivel: 1, dica: 'Bola de fogo na direção do rato', arena: false },
+	{ id: 'investida', nome: 'Investida', espera: 1.8, nivel: 2, dica: 'Atravessa os inimigos sem levar dano' },
+	{ id: 'gelo', nome: 'Hálito da cripta', espera: 6, nivel: 3, dica: 'Gela e fere em redor', arena: false },
 ];
+const esperaDe = (h, g) => g.espera / (1 + Math.min(100, bonus(h, 'mana')) / 100);
 function atacar(h, alvo) {
-	if (h.recarga.basico > 0 || h.vida <= 0 || h.carro) return;
+	if (h.recarga.basico > 0 || h.carro) return;
 	if (h.estado === FAZER) h.parar();
 	h.olhar(alvo); h.recarga.basico = 0.4; h.golpe = 1; h.golpeLado = -h.golpeLado; h.rota = []; som('ar');
 	const alc = 44;
@@ -195,13 +194,12 @@ function atacar(h, alvo) {
 function empurrar(m, de, n) { const k = dist(m, de) || 1, x = m.x + (m.x - de.x) / k * n, y = m.y + (m.y - de.y) / k * n; if (cabe(x, y, RAIO)) { m.x = x; m.y = y; } }
 function usarGolpe(h, n, alvo) {
 	const g = GOLPES[n];
-	if (!g || h.vida <= 0 || h.carro) return;
+	if (!g || h.carro) return;
 	if (h.nivel < g.nivel) return avisar(`${g.nome} abre no nível ${g.nivel}.`);
 	if (jogo.duelo && g.arena === false) return avisar('No ringue só valem os punhos.');
 	if (jogo.duelo && jogo.duelo.conta > 0 || h.recarga[g.id] > 0) return;
-	if (h.mana < g.mana) { som('nao'); return avisar('Energia a menos.'); }
 	if (h.estado === FAZER) h.parar();
-	h.mana -= g.mana; h.recarga[g.id] = g.espera; h.golpe = 1; if (alvo) h.olhar(alvo);
+	h.recarga[g.id] = esperaDe(h, g); h.golpe = 1; if (alvo) h.olhar(alvo);
 	const perto = r => jogo.monstros.filter(m => m.vida > 0 && dist(m, h) < r + m.b.raio);
 	if (g.id === 'rodopio') { h.giro = 1; efeito('rodopio', h.x, h.y); som('rodopio'); for (const m of perto(66)) { magoar(m, danoDe(h) * 1.25, h); empurrar(m, h, 12); } }
 	if (g.id === 'fogo') { som('fogo'); jogo.projeteis.push({ x: h.x + h.dir.x * 12, y: h.y + h.dir.y * 12, vx: h.dir.x * 400, vy: h.dir.y * 400, dano: danoDe(h) * 1.35, amigo: true, de: h, vida: 1.3, tipo: 'fogo' }); }
@@ -209,11 +207,11 @@ function usarGolpe(h, n, alvo) {
 	if (g.id === 'gelo') { efeito('gelo', h.x, h.y); som('gelo'); tremer(0.25); for (const m of perto(118)) magoar(m, danoDe(h) * 1.1, h, true); }
 	if (!naCripta(h) && !jogo.duelo && g.arena === false) for (const o of jogo.gente) if (o !== h && !o.dorme && !o.segue && dist(o, h) < 150 && o.falaT <= 0) { o.dizer(escolher(['Mas o que foi isto?!', 'Vi mal, ou deitaste fogo das mãos?', 'Eu não vi nada. Nada.'])); break; }
 }
-function beberPocao(h) {
-	if (jogo.duelo) return avisar('No ringue não há poções.');
-	if (!h.pocoes) return avisar('Não tens poções. A Sofia, na clínica, vende-as.');
-	if (h.vida >= vidaMax(h) - 1) return avisar('Já estás com a vida cheia.');
-	h.pocoes--; h.vida = Math.min(vidaMax(h), h.vida + vidaMax(h) * 0.5); som('pocao'); efeito('cura', h.x, h.y);
+function beberCha(h) {
+	if (jogo.duelo) return avisar('No ringue não há chá.');
+	if (!h.pocoes) return avisar('Não tens chá. A Sofia, na clínica, vende-o.');
+	if (h.energia > 95) return avisar('Não precisas. Estás com as energias repostas.');
+	h.pocoes--; h.energia = Math.min(100, h.energia + 35); som('pocao'); efeito('cura', h.x, h.y);
 }
 function lutarAoLado(h, dt) { // quem te acompanha também bate
 	const l = h.segue; let m = null, d = 210;
@@ -287,7 +285,7 @@ function apanhar(h, i) {
 	if (i.item && h.mochila.length >= LUGARES_MOCHILA) return avisar('A mochila está cheia.');
 	jogo.chao.splice(jogo.chao.indexOf(i), 1);
 	if (i.ouro) { h.dinheiro += i.ouro; flutuar(h, `+${i.ouro} €`, '#f0cf6a'); som('moeda'); }
-	else if (i.pocao) { h.pocoes++; flutuar(h, 'Poção de vida', '#ff8a7a'); som('pocao'); }
+	else if (i.pocao) { h.pocoes++; flutuar(h, 'Chá', '#ffd98a'); som('pocao'); }
 	else { h.mochila.push(i.item); flutuar(h, i.item.nome, RARIDADES[i.item.rar].cor); som('equipar'); }
 }
 
@@ -306,7 +304,7 @@ function comecarDuelo(h) {
 	const n = h.id === 'helena' ? Math.floor(Math.random() * 4) : Math.min(h.arena, 4), a = ADVERSARIOS[n], hel = pessoa('helena');
 	if (a.helena && hel.par === h.id) avisar('Amor é amor, cinto é cinto.');
 	h.parar(); dispensar(h);
-	const cy = (RINGUE.y0 + RINGUE.y1) / 2; h.x = RINGUE.x0 + 34; h.y = cy; h.dir = { x: 1, y: 0 }; h.vida = vidaMax(h); h.mana = manaMax(h);
+	const cy = (RINGUE.y0 + RINGUE.y1) / 2; h.x = RINGUE.x0 + 34; h.y = cy; h.dir = { x: 1, y: 0 };
 	const m = new Monstro('lutador', RINGUE.x1 - 34, cy, 1, { nome: a.nome, dano: a.dano, ringue: true, acordado: true, d: a.helena ? hel.d : a.d, dir: { x: -1, y: 0 } });
 	m.vida = m.vidaMax = h.arena >= 5 ? Math.round(a.vida * (1 + h.nivel * 0.05)) : a.vida; m.b = { ...m.b, vel: a.vel || m.b.vel, cad: a.cad || m.b.cad };
 	if (a.helena) { hel.escondida = true; hel.parar(); }
@@ -319,17 +317,17 @@ function tratarDuelo(dt) {
 	if (!h || !h.controlado) return fecharDuelo();
 	for (const o of [h, u.m]) { o.x = limitar(o.x, RINGUE.x0 + 10, RINGUE.x1 - 10); o.y = limitar(o.y, RINGUE.y0 + 10, RINGUE.y1 - 10); }
 	if (u.conta > 0) { u.conta -= dt; if (u.conta <= 0) som('gongo'); return; }
-	if (!u.fim && (u.m.vida <= 0 || h.vida <= 0)) {
-		u.fim = 2.4; u.ganhou = h.vida > 0; som('gongo');
+	if (!u.fim && (u.m.vida <= 0 || h.energia <= 0)) {
+		u.fim = 2.4; u.ganhou = h.energia > 0; som('gongo');
 		for (const o of publico('arena')) o.dizer(u.ganhou ? escolher(['Que murro!', `${h.primeiro}! ${h.primeiro}!`, 'Ganhei a aposta!']) : escolher(['Ui. Essa doeu-me a mim.', 'Levanta-te!']));
 	}
 	if (u.fim && (u.fim -= dt) <= 0) {
 		if (u.ganhou) {
-			h.dinheiro += u.premio; h.fama = Math.min(100, h.fama + 4 + u.n * 3); treinarPericia(h, 'forca', 30 + u.n * 12); darXp(h, 40 + u.n * 25); h.energia = Math.max(0, h.energia - 14);
+			h.dinheiro += u.premio; h.fama = Math.min(100, h.fama + 4 + u.n * 3); treinarPericia(h, 'forca', 30 + u.n * 12); darXp(h, 40 + u.n * 25);
 			if (h.arena === u.n && h.id !== 'helena') h.arena++;
 			h.registar(`Venceu ${u.m.nome} na arena`); noticia(`${h.primeiro} venceu ${u.m.nome} na arena.`); avisar(`Vitória! +${u.premio} €`);
 			if (u.n === 4) noticia(`${h.primeiro} é ${h.d.g === 'a' ? 'a nova campeã' : 'o novo campeão'} da arena!`);
-		} else { h.vida = vidaMax(h) * 0.35; h.energia = Math.max(0, h.energia - 20); treinarPericia(h, 'forca', 14); h.registar(`Perdeu com ${u.m.nome}`); avisar('Foste ao tapete. Treina no saco e volta.'); }
+		} else { treinarPericia(h, 'forca', 14); h.registar(`Perdeu com ${u.m.nome}`); avisar('Ficaste sem forças. Descansa, treina no saco e volta.'); }
 		fecharDuelo();
 	}
 }
@@ -337,7 +335,7 @@ function fecharDuelo() {
 	const u = jogo.duelo; if (!u) return;
 	jogo.monstros = jogo.monstros.filter(m => m !== u.m); jogo.duelo = null; jogo.evento = null;
 	const hel = pessoa('helena'); if (hel.escondida) { hel.escondida = false; hel.decidir(); }
-	const h = jogo.corpo; if (h) { h.y = RINGUE.y1 + 14; h.vida = Math.max(h.vida, vidaMax(h) * 0.35); }
+	const h = jogo.corpo; if (h) { h.y = RINGUE.y1 + 14; h.energia = Math.max(h.energia, 12); }
 }
 
 // --- Passo do combate, em segundos de jogo a 1x
@@ -356,7 +354,7 @@ function passoCombate(dt) {
 		p.vida -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
 		let bateu = solidoEm(p.x, p.y);
 		if (p.amigo) { const m = jogo.monstros.find(o => o.vida > 0 && dist(o, p) < o.b.raio + 12); if (m) bateu = true; if (bateu) { efeito('explosao', p.x, p.y); som('explosao'); for (const o of jogo.monstros) if (o.vida > 0 && dist(o, p) < 48) { magoar(o, p.dano, p.de); empurrar(o, p, 6); } } }
-		else if (h) for (const o of [h, ...acompanhantes(h)]) if (o.vida > 0 && dist(o, p) < 14) { bateu = true; ferir(o, p.dano, null); break; }
+		else if (h) for (const o of [h, ...acompanhantes(h)]) if (dist(o, p) < 14) { bateu = true; ferir(o, p.dano, null); break; }
 		if (bateu) p.vida = 0;
 	}
 	jogo.projeteis = jogo.projeteis.filter(p => p.vida > 0);

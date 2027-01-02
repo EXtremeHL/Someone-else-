@@ -13,7 +13,7 @@ class Habitante {
       // Vida nova: sonho, amor, fama, perícias e combate
       sonho: SONHOS[d.id], par: '', casado: false, amor: {}, galanteio: {}, flores: {}, segue: null, encontro: null, fama: 0,
       pericias: { forca: 0, voz: 0, negocio: 0, charme: 0 }, arena: 0, objetivo: 0, concertos: 0,
-      nivel: 1, xp: 0, vida: 100, mana: 60, pocoes: 2, equip: { arma: null, corpo: null, joia: null }, mochila: [], fundo: 0,
+      nivel: 1, xp: 0, pocoes: 2, equip: { arma: null, corpo: null, joia: null }, mochila: [], fundo: 0,
       recarga: {}, golpe: 0, golpeLado: 1, dorido: 0, gelo: 0, investida: null, refazer: 0, corre: false,
     });
     if (d.id === 'helena') { this.pericias.forca = 420; this.arena = 5; this.fama = 40; this.nivel = 6; }
@@ -59,7 +59,7 @@ class Habitante {
   }
   necessidades(h) {
     const dorme = this.dorme, trab = this.aFazer('trabalhar');
-    this.energia += h * (dorme ? 12.5 : trab ? -5.4 : -4.4);
+    this.energia += h * (dorme ? 12.5 : (trab ? -5.4 : -4.4) * (this.comida < 10 ? 1.5 : 1)); // de barriga vazia cansa-se mais depressa
     this.comida += h * (this.aFazer('comer') ? 130 : dorme ? -3 : -7);
     if (this.aFazer('conviver')) {
       const c = this.companhia();
