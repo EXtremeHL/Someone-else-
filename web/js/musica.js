@@ -83,9 +83,9 @@ function mesaDaMusica() {
 	const n = Math.floor(c.sampleRate * 1.9), b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const x = b.getChannelData(k); let p = 0; for (let i = 0; i < n; i++) { p += (Math.random() * 2 - 1 - p) * 0.35; x[i] = p * Math.pow(1 - i / n, 3.2); } } sala.buffer = b;
 	m.connect(quente); quente.connect(audio.saida); quente.connect(sala); sala.connect(molhado); molhado.connect(audio.saida); return m;
 }
-// sítio → temas possíveis; '' é silêncio (no palco e no ringue o som é outro)
+// sítio → temas possíveis; '' é silêncio (no palco e no braço de ferro o som é outro)
 function temasDoSitio() {
-	const h = jogo.corpo; if (concerto || jogo.duelo) return ['silencio', []]; if (h && naCripta(h)) return ['cave', ['cave']]; if (['cafe', 'taberna', 'padaria'].includes(jogo.interior)) return ['cafe', ['cafe', 'valsa']];
+	const h = jogo.corpo; if (concerto || jogo.prova) return ['silencio', []]; if (h && naCripta(h)) return ['cave', ['cave']]; if (['cafe', 'taberna', 'padaria'].includes(jogo.interior)) return ['cafe', ['cafe', 'valsa']];
 	return ['vila', entre(jogo.hora, 6, 12) ? ['manha', 'passeio'] : entre(jogo.hora, 12, 19) ? ['passeio', 'valsa', 'manha'] : ['noite', 'embalar']];
 }
 function calarMusica() { const s = musica.saida; if (s) { const t = audio.ctx.currentTime; s.gain.setTargetAtTime(0, t, 0.5); setTimeout(() => s.disconnect(), 4000); } musica.saida = null; musica.tema = ''; musica.ev = []; musica.i = 0; }

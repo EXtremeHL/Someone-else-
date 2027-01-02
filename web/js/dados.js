@@ -33,8 +33,8 @@ const EDIFICIOS = {
 	// Bairro novo, a nascente
 	"taberna": {"nome": "Taberna da Lua", "tipo": "taberna", "rect": [65, 3, 10, 7], "cor": "#6b2f3a",
 		"abre": 17.0, "fecha": 2.5, "planta": ["DpP..wwe", "PPP.bbb.", ".......B", "q.q.Mc.q", "q.q...Mc"]},
-	"arena": {"nome": "Arena do Tanoeiro", "tipo": "arena", "rect": [65, 16, 10, 8], "cor": "#54463c",
-		"planta": ["t......q", ".RRRRR.q", ".RRrRR.q", "tRRRRR.q", ".RRRRR.q", "t.w..q.q"]},
+	"arena": {"nome": "Ginásio do Tanoeiro", "tipo": "arena", "rect": [65, 16, 10, 8], "cor": "#54463c",
+		"planta": ["t......q", ".RRRRR.q", ".RRrRR.q", "tRRTRR.q", ".RRRRR.q", "t.w..q.q"]},
 	"loja1": {"nome": "Loja do Largo", "tipo": "venda", "rect": [77, 17, 6, 6], "cor": "#37675f", "preco": 180,
 		"planta": ["eeee", "..w.", "e.bb", "em.m"]},
 	"loja2": {"nome": "Loja da Esquina", "tipo": "venda", "rect": [77, 4, 6, 6], "cor": "#7b6532", "preco": 420,
@@ -114,11 +114,11 @@ const HABITANTES = [
 	{"id": "iris", "nome": "Íris Falcão", "idade": 33, "g": "a", "casa": "casa4", "profissao": "taberneira",
 		"local": "taberna", "posto": "trabalho", "inicio": 17.0, "fim": 1.0, "deitar": 2.5, "acordar": 10.0,
 		"camisa": "#2f5d50", "cabelo": "#8c2f1b", "pele": "#f0c6a6",
-		"frases": ["Ninguém mente a quem lhe enche o copo.", "Já ouvi barulhos na cave que não eram ratos.", "Esta taberna ainda há-de ter o meu nome na porta."]},
-	{"id": "helena", "nome": "Helena Prado", "idade": 34, "g": "a", "casa": "casa8", "profissao": "campeã da arena",
+		"frases": ["Ninguém mente a quem lhe enche o copo.", "Debaixo da capela há coisas antigas. Dizem que são bonitas.", "Esta taberna ainda há-de ter o meu nome na porta."]},
+	{"id": "helena", "nome": "Helena Prado", "idade": 34, "g": "a", "casa": "casa8", "profissao": "campeã de braço de ferro",
 		"local": "arena", "posto": "trabalho", "inicio": 10.0, "fim": 19.0, "deitar": 23.5, "acordar": 7.0,
 		"camisa": "#3a3f4b", "cabelo": "#c9a56a", "pele": "#c98a62",
-		"frases": ["Guarda alta, pés leves, boca fechada.", "Só perdi uma vez. Foi com uma porta.", "Quem me tirar o cinto vai ter de o merecer."]},
+		"frases": ["Cotovelo na mesa, ombro firme, boca fechada.", "Só perdi uma vez. Foi com uma porta empenada.", "Quem me tirar o cinto vai ter de o merecer."]},
 	{"id": "gil", "nome": "Gil Serrano", "idade": 27, "g": "o", "casa": "casa7", "profissao": "cantor da taberna",
 		"local": "taberna", "posto": "palco", "inicio": 20.0, "fim": 23.5, "deitar": 2.0, "acordar": 9.5,
 		"camisa": "#4b3b6b", "cabelo": "#2a1a14", "pele": "#e3b08a", "chapeu": "#241f2b",
@@ -157,8 +157,8 @@ const ATIVIDADES = {
 	"lazer": ["A ir descansar", "A relaxar com um livro", "Foi descansar"],
 	"compras": ["A ir às compras", "A fazer compras", "Foi às compras"],
 	"cantar": ["A caminho do palco", "A cantar", "Subiu ao palco"],
-	"treinar": ["A ir treinar", "A bater no saco", "Foi treinar"],
-	"combater": ["A caminho do ringue", "No ringue", "Subiu ao ringue"],
+	"treinar": ["A ir treinar", "A levantar pesos", "Foi treinar"],
+	"medir forças": ["A caminho da mesa", "No braço de ferro", "Foi ao braço de ferro"],
 };
 
 const TRABALHOS = {
@@ -180,10 +180,10 @@ const PENSAMENTOS = {
 	"lazer": ["Finalmente, um bocadinho só para mim.", "Já li esta página três vezes.", "Hoje não quero pensar em nada."],
 	"compras": ["Leite, ovos, e... o que era mesmo?", "Vinha só buscar uma coisa. Já levo cinco.", "Isto está cada vez mais caro."],
 	"cantar": ["Esta nota é minha. Só minha.", "Ouviram-me? Ouviram mesmo?", "Um dia isto enche."],
-	"treinar": ["Mais uma série. Só mais uma.", "O saco não se queixa. Eu também não.", "Esquerda, direita, respira."],
+	"treinar": ["Mais uma série. Só mais uma.", "O ferro não se queixa. Eu também não.", "Sobe, desce, respira."],
 	"apaixonado": ["Hoje até a chuva me caía bem.", "Que cara de tolo que eu devo ter.", "Vou fingir que passei por ali por acaso."],
 	"loja": ["Tenho de repor as prateleiras.", "O meu nome na porta. Quem diria.", "Cliente que entra devagar é cliente que compra."],
-	"cripta": ["Que cheiro é este? Terra e ferrugem.", "Ouvi unhas na pedra.", "Quem é que acende estas tochas?"],
+	"cripta": ["Cheira a terra molhada e a cera.", "Que sossego. Ouve-se a água a pingar.", "Quem é que acende estas velas? Que simpatia."],
 	"fome": ["Tenho a barriga a dar horas.", "Comia qualquer coisa agora.", "Só consigo pensar em comida."],
 	"sono": ["Estou tão cansad{o}...", "Os olhos fecham-se-me sozinhos.", "Dava tudo por uma cama."],
 	"solidao": ["Há quanto tempo não converso com alguém?", "Está tudo tão calado hoje.", "Apetecia-me companhia."],
@@ -202,8 +202,8 @@ const FALAS = {
 	"lazer": ["Shh, estou na melhor parte do livro.", "Estava mesmo a precisar de uma pausa."],
 	"compras": ["Sabes a que preço estão os tomates?", "Esqueci-me da lista em casa..."],
 	"cantar": ["Espera pelo refrão!", "Gostaste desta? É nova."],
-	"treinar": ["Segura-me aí no saco.", "Fala, que eu continuo a bater."],
-	"combater": ["Agora não, que levo um murro!"],
+	"treinar": ["Conta-me as repetições, anda.", "Fala, que eu continuo a levantar."],
+	"medir forças": ["Agora não, que perco o braço!"],
 	"caminho": ["Olá! Vou com um bocadinho de pressa.", "Bom ver-te! Acompanhas-me?"],
 };
 
@@ -211,13 +211,13 @@ const NOMES_PONTO = {
 	"cama": "Dormir", "comer": "Comer", "trabalho": "Trabalhar", "aula": "Estudar", "convivio": "Sentar e conviver",
 	"lazer": "Relaxar", "compras": "Fazer compras", "horta": "Tratar da horta", "jardim": "Cuidar do jardim",
 	"carta": "Entregar correio", "patos": "Dar de comer aos patos", "passeio": "Apreciar a vista",
-	"palco": "Cantar no palco", "danca": "Dançar", "treino": "Treinar no saco", "ringue": "Combater na arena", "cripta": "Descer às catacumbas",
+	"palco": "Cantar no palco", "danca": "Dançar", "treino": "Levantar pesos", "ringue": "Braço de ferro", "cripta": "Descer às catacumbas",
 };
 
 const ATIVIDADE_DO_PONTO = {
 	"cama": "dormir", "comer": "comer", "trabalho": "trabalhar", "aula": "trabalhar", "convivio": "conviver",
 	"lazer": "lazer", "compras": "compras", "horta": "trabalhar", "jardim": "trabalhar", "carta": "trabalhar",
 	"patos": "trabalhar", "passeio": "passear",
-	"palco": "cantar", "danca": "cantar", "treino": "treinar", "ringue": "combater", "cripta": "descer",
+	"palco": "cantar", "danca": "cantar", "treino": "treinar", "ringue": "medir forças", "cripta": "descer",
 };
 

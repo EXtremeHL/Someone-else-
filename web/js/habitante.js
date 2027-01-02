@@ -10,13 +10,12 @@ class Habitante {
       estado: PARADO, atividade: '', motivo: '', ponto: null, controlado: false, carro: null, pensamento: '', fala: '', diario: [], afinidade: {},
       rota: [], i: 0, tempo: 0, duracao: 1, rever: 0, pausa: 0, espera: 0, desvio: 0, falaT: 0, pensarT: 0, estranheza: 0, conversas: {},
       compras: acaso(0, 14), dir: { x: 0, y: 1 }, passo: 0, anda: false,
-      // Vida nova: sonho, amor, fama, perícias e combate
+      // Vida nova: sonho, amor, fama e perícias
       sonho: SONHOS[d.id], par: '', casado: false, amor: {}, galanteio: {}, flores: {}, segue: null, encontro: null, fama: 0,
       pericias: { forca: 0, voz: 0, negocio: 0, charme: 0 }, arena: 0, objetivo: 0, concertos: 0,
-      nivel: 1, xp: 0, pocoes: 2, equip: { arma: null, corpo: null, joia: null }, mochila: [], fundo: 0,
-      recarga: {}, golpe: 0, golpeLado: 1, dorido: 0, gelo: 0, investida: null, refazer: 0, corre: false,
+      pocoes: 2, mochila: [], fundo: 0, refazer: 0, corre: false,
     });
-    if (d.id === 'helena') { this.pericias.forca = 420; this.arena = 5; this.fama = 40; this.nivel = 6; }
+    if (d.id === 'helena') { this.pericias.forca = 420; this.arena = 5; this.fama = 40; }
     if (d.id === 'gil') { this.pericias.voz = 200; this.fama = 25; }
     if (d.id === 'valentina') { this.pericias.charme = 300; this.fama = 30; }
     const casal = CASAIS.find(c => c.includes(d.id));
@@ -47,7 +46,7 @@ class Habitante {
     this.anda = false;
     if (this.transe) return;
     this.necessidades(h);
-    this.recuperar(dt);
+    if (this.energia <= 0 && this === jogo.corpo && this.controlado && !this.dorme && !concerto && !jogo.prova) return cair(this);
     if (this.pausa > 0) { this.pausa -= dt; return; }
     if (this.estado === FAZER) this.tempo += h;
     if (this.controlado) return this.acaoDoJogador();
@@ -215,7 +214,7 @@ class Habitante {
     this.pausa = 0;
     const m = Math.min(1, k) / k;
     this.corre = correr;
-    let v = 122 * (1 + bonus(this, 'pes') / 100) * (this.gelo > 0 ? 0.6 : 1);
+    let v = 122;
     if (this.energia < 5) v *= 0.55;
     else if (correr) { v *= 1.45; this.energia = Math.max(0, this.energia - dt * 0.05); }
     const nx = this.x + vx * m * v * dt, ny = this.y + vy * m * v * dt;

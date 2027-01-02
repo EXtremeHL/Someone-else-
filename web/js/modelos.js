@@ -118,55 +118,42 @@ const ASPETO = {
 const grupo = (pai, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); pai.add(g); return g; };
 const tomC = (cor, f) => tom(cor[0] === '#' ? cor : '#808080', f);
 
-function criarBoneco(d, tipo = 'gente') {
-	const a = d.aspeto || ASPETO[d.id] || {}, raiz = new THREE.Group(), corpo = grupo(raiz), m = mat({ roughness: 0.8 }), b = { raiz, corpo, m, tipo, luz: 0 };
-	if (tipo === 'morcego') return bonecoMorcego(b);
-	const osso = tipo === 'esqueleto', gh = tipo === 'carnical', ac = tipo === 'acolito', cov = tipo === 'coveiro', mulher = d.g === 'a', gente = tipo === 'gente' || tipo === 'lutador';
-	const pele = osso ? '#d9d0b4' : gh ? '#7d8a6c' : ac ? '#2a2130' : cov ? '#8f9484' : d.pele, cam = osso ? '#5a4c38' : gh ? '#4a3b33' : ac ? '#4a1626' : cov ? '#23262b' : d.camisa, cab = d.cabelo || '#222';
-	const lut = tipo === 'lutador' || a.ligas, calca = osso ? pele : gh ? '#3b3029' : cov ? '#1b1c20' : lut ? tomC(cam, -0.2) : ['#2f2c33', '#3b3228', '#28313b', '#40382f'][hash(d.id || d.nome || 'x') % 4];
-	const sap = osso ? pele : '#1a1412', lg = osso ? 0.6 : (a.forte || lut ? 1.14 : mulher ? 0.88 : 1) * (gh ? 1.25 : 1), saia = a.saia;
+function criarBoneco(d) {
+	const a = d.aspeto || ASPETO[d.id] || {}, raiz = new THREE.Group(), corpo = grupo(raiz), m = mat({ roughness: 0.8 }), b = { raiz, corpo, m, luz: 0 }, mulher = d.g === 'a', pele = d.pele, cam = d.camisa, cab = d.cabelo || '#222';
+	const lut = a.ligas, calca = lut ? tomC(cam, -0.2) : ['#2f2c33', '#3b3228', '#28313b', '#40382f'][hash(d.id || d.nome || 'x') % 4];
+	const sap = '#1a1412', lg = a.forte || lut ? 1.14 : mulher ? 0.88 : 1, saia = a.saia;
 	b.anca = grupo(corpo, 0, 0.74, 0);
 	// Pernas
 	const perna = l => {
 		const c = grupo(b.anca, 0.095 * l * lg, 0, 0), j = grupo(c, 0, -0.36, 0), M = new Molde(), N = new Molde(), pc = saia ? pele : calca;
-		if (osso) { M.cil(pele, 0, -0.36, 0, 0.032, 0.04, 0.36).bola(pele, 0, -0.35, 0, 0.05); N.cil(pele, 0, -0.32, 0, 0.026, 0.032, 0.32).caixa(pele, 0, -0.38, 0.05, 0.08, 0.05, 0.2); }
-		else { M.cil(pc, 0, -0.37, 0, 0.066 * lg, 0.092 * lg, 0.39); N.bola(pc, 0, 0, 0, 0.066 * lg).cil(lut ? pele : pc, 0, -0.3, 0, 0.048 * lg, 0.066 * lg, 0.3).caixa(sap, 0, -0.38, 0.045, 0.1, 0.09, 0.23).caixa(sap, 0, -0.32, 0, 0.09, 0.12, 0.11); }
+		M.cil(pc, 0, -0.37, 0, 0.066 * lg, 0.092 * lg, 0.39); N.bola(pc, 0, 0, 0, 0.066 * lg).cil(lut ? pele : pc, 0, -0.3, 0, 0.048 * lg, 0.066 * lg, 0.3).caixa(sap, 0, -0.38, 0.045, 0.1, 0.09, 0.23).caixa(sap, 0, -0.32, 0, 0.09, 0.12, 0.11);
 		for (const [q, p] of [[M, c], [N, j]]) p.add(q.malha(m)); return [c, j];
 	};
 	[b.pE, b.jE] = perna(-1); [b.pD, b.jD] = perna(1);
 	// Tronco
 	const t = new Molde(); b.tronco = grupo(b.anca);
-	if (osso) {
-		t.caixa(pele, 0, -0.04, 0, 0.2, 0.09, 0.12).cil(pele, 0, 0, 0, 0.03, 0.03, 0.46);
-		for (let i = 0; i < 4; i++) t.juntar(peca('costela', () => new THREE.TorusGeometry(1, 0.13, 5, 12)), pele, 0, 0.2 + i * 0.075, 0.01, { rx: Math.PI / 2, sx: 0.12 + i * 0.012, sy: 0.085, sz: 0.1 });
-		t.caixa(pele, 0, 0.46, 0, 0.34, 0.045, 0.06).caixa(cam, 0.05, -0.2, 0.05, 0.13, 0.2, 0.03, { rz: 0.1 });
-	} else if (ac) { t.cil(cam, 0, -0.7, 0, 0.3, 0.13, 0.95, { ez: 0.85 }).cil(tomC(cam, -0.3), 0, 0.2, 0, 0.17, 0.2, 0.32, { ez: 0.75 }).cil('#8c6b2e', 0, 0.14, 0, 0.16, 0.16, 0.05, { ez: 0.8 }); }
-	else {
-		const omb = (mulher ? 0.165 : 0.2) * (gente ? (a.forte || lut ? 1.13 : 1) : gh ? 1.4 : 1.2), cin = mulher ? 0.112 : 0.155 * (gh ? 1.2 : 1), anca = mulher ? 0.165 : 0.158;
+	{
+		const omb = (mulher ? 0.165 : 0.2) * (a.forte || lut ? 1.13 : 1), cin = mulher ? 0.112 : 0.155, anca = mulher ? 0.165 : 0.158;
 		t.cil(saia ? cam : calca, 0, -0.07, 0, anca, anca * 0.96, 0.12, { ez: 0.74 }, 12).cil(cam, 0, 0.04, 0, anca * 0.97, cin, 0.14, { ez: 0.72 }, 12).cil(cam, 0, 0.17, 0, cin, omb, 0.24, { ez: 0.66 }, 12).cil(cam, 0, 0.4, 0, omb, omb * 0.5, 0.09, { ez: 0.66 }, 12);
 		if (mulher) { t.bola(cam, 0, 0.32, 0.045, 0.125, { ey: 0.62, ez: 0.72 }, 14); if (!lut && saia !== 'gala') { const gola = tomC(cam, -0.5); for (const l of [-1, 1]) t.caixa(gola, 0.045 * l, 0.36, 0.1, 0.035, 0.12, 0.03, { rz: 0.5 * l, rx: -0.45 }); for (let i = 0; i < 3; i++) t.bola('#efe6d0', 0, 0.3 - i * 0.075, i === 0 ? 0.137 : 0.118 - i * 0.012, 0.011, {}, 6); } }
 		t.cil(pele, 0, 0.45, 0.005, 0.052, 0.05, 0.12);
-		if (!saia && gente) t.cil('#1d1512', 0, 0.02, 0, anca * 1.0, anca * 1.0, 0.045, { ez: 0.76 }, 12).caixa('#b08a3c', 0, 0.022, anca * 0.75, 0.05, 0.04, 0.02);
+		if (!saia) t.cil('#1d1512', 0, 0.02, 0, anca * 1.0, anca * 1.0, 0.045, { ez: 0.76 }, 12).caixa('#b08a3c', 0, 0.022, anca * 0.75, 0.05, 0.04, 0.02);
 		if (saia) { const r = { media: [0.27, 0.4], comprida: [0.31, 0.62], gala: [0.34, 0.68] }[saia]; t.cil(saia === 'gala' ? cam : tomC(cam, -0.28), 0, -r[1], 0, r[0], 0.155, r[1], { ez: 0.86 }, 16); if (saia === 'gala') t.cil('#d8b35a', 0, 0.12, 0, 0.122, 0.118, 0.035, { ez: 0.76 }, 12).cil(tomC(cam, -0.35), 0, -0.68, 0, 0.345, 0.32, 0.05, { ez: 0.86 }, 16); }
 		if (a.avental) t.caixa('#e6dcc6', 0, -0.32, 0.17, 0.24, 0.36, 0.02, { rx: 0.18 }).caixa('#e6dcc6', 0, 0.1, 0.115, 0.17, 0.2, 0.03);
 		if (a.bata) t.cil('#e9eef0', 0, -0.4, 0, 0.22, 0.165, 0.42, { ez: 0.78 }, 14);
-		if (a.colete || (!mulher && gente && !lut && !a.avental && d.id !== 'joaquim')) t.cil(a.colete ? '#7a2436' : tomC(cam, -0.45), 0, 0.03, 0, 0.166, omb * 0.93, 0.36, { ez: 0.73 }, 12).caixa(tomC(cam, 0.45), 0, 0.1, omb * 0.6, 0.075, 0.3, 0.05);
+		if (a.colete || (!mulher && !lut && !a.avental && d.id !== 'joaquim')) t.cil(a.colete ? '#7a2436' : tomC(cam, -0.45), 0, 0.03, 0, 0.166, omb * 0.93, 0.36, { ez: 0.73 }, 12).caixa(tomC(cam, 0.45), 0, 0.1, omb * 0.6, 0.075, 0.3, 0.05);
 		if (a.corpete) t.cil('#2a1a18', 0, 0.03, 0, 0.152, 0.13, 0.2, { ez: 0.76 }, 12);
 		if (a.lenco) t.cil('#c93a35', 0, 0.44, 0, 0.09, 0.065, 0.06);
-		if (lut && gente) t.cil(d.cinto || '#c9a24a', 0, 0.0, 0, 0.172, 0.17, 0.06, { ez: 0.78 }, 12);
-		if (cov) t.cil('#1a1c20', 0, -0.6, 0, 0.36, 0.22, 0.65, { ez: 0.85 }, 12).caixa('#4a3b2a', 0, 0.3, 0, 0.44, 0.06, 0.32, { rz: 0.5 });
-		if (gh) for (let i = 0; i < 4; i++) t.rocha('#5f6b50', 0, 0.12 + i * 0.09, -0.13, 0.05);
+		if (lut) t.cil(d.cinto || '#c9a24a', 0, 0.0, 0, 0.172, 0.17, 0.06, { ez: 0.78 }, 12);
 	}
 	b.tronco.add(t.malha(m));
 	// Cabeça
 	const c = new Molde(); b.cabeca = grupo(b.tronco, 0, 0.62, 0.012);
-	if (osso) { c.bola(pele, 0, 0.03, 0, 0.125, { ez: 1.08 }, 12).caixa(pele, 0, -0.105, 0.045, 0.12, 0.075, 0.11).bola('#0c0808', -0.047, 0.02, 0.105, 0.035).bola('#0c0808', 0.047, 0.02, 0.105, 0.035).caixa('#1a1210', 0, -0.05, 0.125, 0.02, 0.035, 0.02); }
-	else if (ac) c.bola('#0a070c', 0, 0, 0.03, 0.11).calota(cam, 0, 0, -0.015, 0.165, 2.1, { ey: 1.15, rx: -0.55 }).cil(cam, 0, 0.1, -0.06, 0.12, 0.012, 0.2, { rx: -0.5 });
-	else {
+	{
 		c.bola(pele, 0, 0.01, 0, 0.128, { ey: 1.12, ez: 1.02 }, 14).bola(pele, 0, -0.075, 0.028, 0.082).bola(tomC(pele, -0.08), 0, -0.012, 0.13, 0.022, { ey: 1.3 });
-		for (const l of [-1, 1]) c.bola('#f4efe6', 0.045 * l, 0.022, 0.112, 0.021).bola(gh ? '#ffd75a' : '#1b1310', 0.045 * l, 0.022, 0.127, 0.0125).caixa(tomC(cab, -0.2), 0.046 * l, 0.056, 0.119, 0.05, 0.011, 0.015, { rz: -0.1 * l }).bola(pele, 0.126 * l, 0, 0, 0.028);
+		for (const l of [-1, 1]) c.bola('#f4efe6', 0.045 * l, 0.022, 0.112, 0.021).bola('#1b1310', 0.045 * l, 0.022, 0.127, 0.0125).caixa(tomC(cab, -0.2), 0.046 * l, 0.056, 0.119, 0.05, 0.011, 0.015, { rz: -0.1 * l }).bola(pele, 0.126 * l, 0, 0, 0.028);
 		c.caixa(mulher ? '#a83a3e' : tomC(pele, -0.35), 0, -0.073, 0.106, mulher ? 0.046 : 0.05, 0.014, 0.012);
-		if (gente && !a.calvo) c.calota(cab, 0, 0.022, -0.012, 0.143, 1.72, { ey: 1.12, rx: -0.42 });
+		if (!a.calvo) c.calota(cab, 0, 0.022, -0.012, 0.143, 1.72, { ey: 1.12, rx: -0.42 });
 		if (a.calvo) c.juntar(peca('coroa', () => new THREE.TorusGeometry(1, 0.32, 6, 14, Math.PI)), cab, 0, 0.0, -0.01, { rx: -Math.PI / 2, sx: 0.125, sy: 0.125, sz: 0.12 });
 		if (a.cab === 'coque') c.bola(cab, 0, 0.1, -0.13, 0.072);
 		if (a.cab === 'medio') c.cil(cab, 0, -0.13, -0.04, 0.13, 0.142, 0.18, { ez: 0.8 });
@@ -174,64 +161,43 @@ function criarBoneco(d, tipo = 'gente') {
 		if (a.cab === 'ondas') { c.cil(cab, 0, -0.3, -0.075, 0.13, 0.145, 0.34, { ez: 0.62, rx: 0.08 }); for (const l of [-1, 1]) for (let i = 0; i < 4; i++) c.bola(cab, (0.115 + (i % 2) * 0.018) * l, -0.02 - i * 0.075, -0.02 - i * 0.012, 0.05); c.bola(cab, 0.05, 0.12, 0.05, 0.07); }
 		if (a.cab === 'rabo' || lut && mulher) c.bola(cab, 0, 0.09, -0.14, 0.05).cil(cab, 0, -0.2, -0.17, 0.025, 0.05, 0.28, { rx: 0.2 });
 		if (a.flor) c.bola('#f3e6d0', 0.125, 0.07, 0.04, 0.034).bola('#d8b35a', 0.142, 0.07, 0.056, 0.016);
-		if (a.barba || cov) c.bola(cov ? '#c9c6b8' : cab, 0, -0.095, 0.045, 0.088, { ey: cov ? 1.9 : 0.9 }).caixa(cov ? '#c9c6b8' : cab, 0, -0.056, 0.118, 0.085, 0.02, 0.02);
+		if (a.barba) c.bola(cab, 0, -0.095, 0.045, 0.088, { ey: 0.9 }).caixa(cab, 0, -0.056, 0.118, 0.085, 0.02, 0.02);
 		if (a.bigode) c.caixa(cab, 0, -0.055, 0.122, 0.1, 0.02, 0.022);
 		if (a.oculos) for (const l of [-1, 1]) c.juntar(peca('aro', () => new THREE.TorusGeometry(1, 0.16, 5, 12)), '#2a211a', 0.048 * l, 0.02, 0.137, { sx: 0.034, sy: 0.034, sz: 0.034 });
-		const ch = cov ? '#141416' : d.chapeu || '#33291f', f = cov ? 'cartola' : a.chapeu;
+		const ch = d.chapeu || '#33291f', f = a.chapeu;
 		if (f === 'palha') c.cil(ch, 0, 0.085, 0, 0.27, 0.25, 0.02, {}, 16).cil(ch, 0, 0.1, 0, 0.135, 0.115, 0.1, {}, 14).cil('#5a3423', 0, 0.1, 0, 0.138, 0.136, 0.03, {}, 14);
 		if (f === 'fedora') c.cil(ch, 0, 0.08, 0, 0.215, 0.2, 0.018, { rx: 0.06 }, 16).cil(ch, 0, 0.095, 0, 0.142, 0.105, 0.12, {}, 14).cil('#7a2436', 0, 0.096, 0, 0.145, 0.14, 0.03, {}, 14);
 		if (f === 'boina') c.bola(ch, 0, 0.1, 0.0, 0.158, { ey: 0.42 }).caixa(ch, 0, 0.072, 0.13, 0.17, 0.018, 0.1);
 		if (f === 'bone') c.cil(ch, 0, 0.075, 0, 0.143, 0.165, 0.09, {}, 14).caixa('#111', 0, 0.075, 0.14, 0.17, 0.018, 0.1).bola('#d8b35a', 0, 0.115, 0.155, 0.02);
-		if (f === 'cartola') c.cil(ch, 0, 0.09, 0, 0.24, 0.24, 0.022, {}, 16).cil(ch, 0, 0.1, 0, 0.13, 0.15, 0.27, {}, 14).cil('#5a1a1a', 0, 0.1, 0, 0.134, 0.137, 0.05, {}, 14);
 	}
 	b.cabeca.add(c.malha(m));
-	if (osso || ac || cov) { const e = new THREE.MeshBasicMaterial({ color: new THREE.Color(ac ? '#c04dff' : cov ? '#7dff9a' : '#ff5a2a').multiplyScalar(4) }); for (const l of [-1, 1]) { const o = new THREE.Mesh(peca('bo6', () => new THREE.SphereGeometry(1, 6, 6)), e); o.scale.setScalar(ac ? 0.02 : 0.018); o.position.set(0.047 * l, 0.02, ac ? 0.13 : 0.135); b.cabeca.add(o); } }
 	// Braços
-	const om = osso ? 0.18 : ac ? 0.2 : (mulher ? 0.178 : 0.215) * (gente ? (a.forte || lut ? 1.12 : 1) : gh ? 1.42 : 1.22), nu = lut || a.saia === 'gala' || gh;
+	const om = (mulher ? 0.178 : 0.215) * (a.forte || lut ? 1.12 : 1), nu = lut || a.saia === 'gala';
 	const braco = l => {
-		const c = grupo(b.tronco, om * l, 0.425, 0), j = grupo(c, 0, -0.26 * (gh ? 1.3 : 1), 0), M = new Molde(), N = new Molde(), g = osso ? 0.5 : lg * (gh ? 1.1 : 1), k = gh ? 1.3 : 1;
-		M.bola(nu ? pele : cam, 0, 0, 0, 0.066 * g).cil(nu ? pele : cam, 0, -0.27 * k, 0, 0.046 * g, 0.06 * g, 0.27 * k);
-		N.bola(nu ? pele : cam, 0, 0, 0, 0.046 * g).cil(nu || osso ? pele : ac ? cam : tomC(cam, 0.1), 0, -0.22 * k, 0, 0.036 * g * (ac ? 1.7 : 1), 0.046 * g, 0.22 * k).bola(tipo === 'lutador' ? '#8c1f1c' : a.ligas ? '#e8dcc6' : pele, 0, -0.265 * k, 0.01, (tipo === 'lutador' ? 0.085 : 0.047) * (osso ? 0.9 : g));
+		const c = grupo(b.tronco, om * l, 0.425, 0), j = grupo(c, 0, -0.26, 0), M = new Molde(), N = new Molde(), g = lg;
+		M.bola(nu ? pele : cam, 0, 0, 0, 0.066 * g).cil(nu ? pele : cam, 0, -0.27, 0, 0.046 * g, 0.06 * g, 0.27);
+		N.bola(nu ? pele : cam, 0, 0, 0, 0.046 * g).cil(nu ? pele : tomC(cam, 0.1), 0, -0.22, 0, 0.036 * g, 0.046 * g, 0.22).bola(a.ligas ? '#e8dcc6' : pele, 0, -0.265, 0.01, 0.047 * g);
 		c.add(M.malha(m)); j.add(N.malha(m)); return [c, j];
 	};
 	[b.bE, b.cE] = braco(-1); [b.bD, b.cD] = braco(1);
 	b.mao = grupo(b.cD, 0, -0.265, 0.02);
-	if (osso) b.mao.add(criarArma('lamina', '#8a8578')); if (cov) b.mao.add(criarArma('pa')); if (a.bengala) { b.bengala = new Molde().cil('#4a2d18', 0, -0.52, 0.02, 0.014, 0.016, 0.56).malha(m); b.mao.add(b.bengala); }
-	const esc = tipo === 'coveiro' ? 1.65 : gh ? 1.12 : (d.grande || 1) * (mulher ? 0.96 : 1) * (d.id === 'leonor' ? 0.96 : 1);
-	raiz.scale.setScalar(esc); b.curvado = gh ? 0.55 : cov ? 0.15 : ac ? 0.1 : d.idade > 70 ? 0.22 : 0; b.saia = !!saia || ac;
-	return b;
-}
-function criarArma(forma, cor = '#b9bec6') {
-	const M = new Molde();
-	if (forma === 'lamina') M.cil('#3a2416', 0, -0.05, 0, 0.018, 0.018, 0.14, { rx: Math.PI / 2 }).caixa('#8a6a2c', 0, -0.015, 0.09, 0.16, 0.03, 0.03).caixa(cor, 0, -0.01, 0.4, 0.05, 0.016, 0.6);
-	if (forma === 'machado') M.cil('#4a2f1b', 0, -0.36, 0.3, 0.018, 0.02, 0.76, { rx: Math.PI / 2 }).caixa(cor, 0, -0.12, 0.6, 0.02, 0.26, 0.16).caixa(tom(cor, 0.4), 0, -0.2, 0.6, 0.012, 0.06, 0.2);
-	if (forma === 'maca') M.cil('#4a2f1b', 0, -0.32, 0.28, 0.018, 0.02, 0.66, { rx: Math.PI / 2 }).rocha(cor, 0, 0.01, 0.62, 0.09);
-	if (forma === 'pa') M.cil('#4a2f1b', 0, -0.55, 0.3, 0.02, 0.02, 1.15, { rx: Math.PI / 2 }).caixa('#8b8f96', 0, -0.02, 0.98, 0.2, 0.03, 0.28);
-	return M.malha(MAT.metal);
-}
-function bonecoMorcego(b) {
-	const c = new Molde().bola('#2b2027', 0, 0, 0, 0.13, { ez: 1.4 }).bola('#38292f', 0, 0.06, 0.17, 0.09).cil('#2b2027', -0.05, 0.12, 0.17, 0.03, 0.004, 0.1).cil('#2b2027', 0.05, 0.12, 0.17, 0.03, 0.004, 0.1);
-	b.anca = grupo(b.corpo, 0, 1, 0); b.anca.add(c.malha(b.m));
-	const asa = l => { const g = grupo(b.anca, 0.08 * l, 0.03, 0), M = new Molde(), p = [[0, 0, -0.14], [0, 0, 0.12], [0.3 * l, 0.05, 0.18], [0.62 * l, 0, 0.02], [0.44 * l, 0, -0.16], [0.22 * l, 0, -0.1]]; for (let i = 1; i < 5; i++) { const t = [p[0], p[i], p[i + 1]], u = [[0, 0], [0, 1], [1, 1]]; M.face('#4a2a35', t, u).face('#4a2a35', [t[0], t[2], t[1]], u); } g.add(M.malha(b.m)); return g; };
-	b.aE = asa(-1); b.aD = asa(1);
-	const e = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3020').multiplyScalar(4) }); for (const l of [-1, 1]) { const o = new THREE.Mesh(peca('bo6', () => new THREE.SphereGeometry(1, 6, 6)), e); o.scale.setScalar(0.02); o.position.set(0.035 * l, 0.075, 0.245); b.anca.add(o); }
+	if (a.bengala) { b.bengala = new Molde().cil('#4a2d18', 0, -0.52, 0.02, 0.014, 0.016, 0.56).malha(m); b.mao.add(b.bengala); }
+	const esc = (d.grande || 1) * (mulher ? 0.96 : 1) * (d.id === 'leonor' ? 0.96 : 1);
+	raiz.scale.setScalar(esc); b.curvado = d.idade > 70 ? 0.22 : 0; b.saia = !!saia; b.mulher = mulher;
+	b.ferro = new Molde().cil('#8a8f96', 0, -0.5, 0, 0.014, 0.014, 1, { rz: -Math.PI / 2 }, 6).cil('#2a2c33', -0.44, -0.03, 0, 0.12, 0.12, 0.06, { rz: -Math.PI / 2 }, 14).cil('#2a2c33', 0.44, -0.03, 0, 0.12, 0.12, 0.06, { rz: -Math.PI / 2 }, 14).malha(m); b.ferro.visible = false; raiz.add(b.ferro);
 	return b;
 }
 
-// Pose do instante. `p` traz: anda, passo, corre, dorme, sentado, canta, danca, treina, golpe, lado, morto, giro, dorido, carga
+// Pose do instante. `p` traz: anda, passo, corre, dorme, sentado, canta, danca, treina, braco (na mesa) e tombo (-1 a 1)
+const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), vA = new THREE.Vector3(), BAIXO = new THREE.Vector3(0, -1, 0);
 function animarBoneco(b, p, t) {
 	const S = Math.sin;
-	if (b.tipo === 'morcego') {
-		const f = S(t * 22) * 0.9; b.aE.rotation.z = -f; b.aD.rotation.z = f; b.anca.position.y = 1 + S(t * 5) * 0.08 - Math.min(1, p.morto * 3) * 0.9 - p.golpe * 0.25;
-		b.anca.rotation.x = p.golpe * 0.6; b.corpo.rotation.z = p.morto ? 1.5 : 0; b.m.emissive.setRGB(p.dorido * 0.8, p.dorido * 0.5, p.dorido * 0.4); return;
-	}
 	const { pE, pD, jE, jD, bE, bD, cE, cD, corpo, anca, tronco, cabeca } = b, w = p.passo, k = p.anda ? (p.corre ? 1 : 0.62) : 0, resp = S(t * 2 + b.raiz.id) * 0.02;
 	corpo.rotation.set(0, 0, 0); corpo.position.set(0, 0, 0); anca.position.y = 0.74 + Math.abs(S(w)) * 0.035 * k; anca.rotation.set(0, 0, 0);
 	const amp = b.saia ? 0.5 : 0.85;
 	pE.rotation.set(S(w) * amp * k, 0, 0); pD.rotation.set(-S(w) * amp * k, 0, 0); jE.rotation.x = Math.max(0, -Math.cos(w)) * 1.1 * k; jD.rotation.x = Math.max(0, Math.cos(w)) * 1.1 * k;
 	bE.rotation.set(-S(w) * 0.75 * k, 0, 0.1 + resp); bD.rotation.set(S(w) * 0.75 * k, 0, -0.1 - resp); cE.rotation.set(-0.18 - k * 0.55, 0, 0); cD.rotation.set(-0.18 - k * 0.55, 0, 0);
 	tronco.rotation.set(b.curvado + k * 0.12, S(w) * 0.1 * k, 0); cabeca.rotation.set(-b.curvado * 0.7, p.anda ? 0 : S(t * 0.7 + b.raiz.id) * 0.18, 0);
-	if (b.curvado > 0.4) { bE.rotation.x -= 0.5; bD.rotation.x -= 0.5; }
 	if (p.fala) { bD.rotation.x = -0.7 - S(t * 5) * 0.2; cD.rotation.x = -0.9 + S(t * 4) * 0.25; cabeca.rotation.x += S(t * 6) * 0.05; }
 	if (p.sentado) { anca.position.y = 0.46; pE.rotation.x = pD.rotation.x = -1.45; jE.rotation.x = jD.rotation.x = 1.4; bE.rotation.x = bD.rotation.x = -0.5; cE.rotation.x = cD.rotation.x = -0.6; if (p.palmas) { bE.rotation.x = bD.rotation.x = -1; const q = Math.abs(S(t * 9)) * 0.3; bE.rotation.z = -0.3 + q; bD.rotation.z = 0.3 - q; } }
 	if (p.come) { cD.rotation.x = -1.6 + S(t * 3) * 0.5; bD.rotation.x = -0.6; }
@@ -240,17 +206,18 @@ function animarBoneco(b, p, t) {
 	if (p.canta) { bD.rotation.x = -1.5; bD.rotation.z = 0.35; cD.rotation.x = -1.5; bE.rotation.z = 0.5 + S(t * 1.3) * 0.4; bE.rotation.x = -0.5 + S(t * 1.7) * 0.3; cabeca.rotation.x = -0.18 + S(t * 2.6) * 0.08; anca.rotation.y = S(t * 2.6) * 0.14; anca.position.x = S(t * 2.6) * 0.03; }
 	else anca.position.x = 0;
 	if (p.danca) { const q = t * 3.4; anca.rotation.y = S(q * 0.5) * 1.1; anca.position.x = S(q) * 0.1; tronco.rotation.z = S(q) * 0.14; bE.rotation.z = 1.4 + S(q) * 0.8; bD.rotation.z = -1.4 + S(q) * 0.8; bE.rotation.x = bD.rotation.x = -0.4; pE.rotation.x = S(q) * 0.35; pD.rotation.x = -S(q) * 0.35; jE.rotation.x = jD.rotation.x = 0.25; }
-	if (p.guarda || p.treina) { bE.rotation.set(-1.0, 0, -0.25); cE.rotation.x = -1.75; bD.rotation.set(-1.0, 0, 0.25); cD.rotation.x = -1.75; if (!p.anda) { pE.rotation.x = -0.25; pD.rotation.x = 0.25; jD.rotation.x = 0.3; anca.position.y = 0.71 + S(t * 7) * 0.015; } if (p.treina) { const q = S(t * 6.5); (q > 0 ? bE : bD).rotation.x = -1 - Math.abs(q) * 0.55; (q > 0 ? cE : cD).rotation.x = -1.75 + Math.abs(q) * 1.7; tronco.rotation.y = q * 0.35; } }
-	if (p.carga > 0) { bD.rotation.set(-2.7, 0, -0.2); cD.rotation.x = -0.5; tronco.rotation.y = 0.35; tronco.rotation.x -= 0.12; }
-	if (p.golpe > 0) {
-		const g = 1 - p.golpe, s = g < 0.3 ? -g / 0.3 : (g - 0.3) / 0.7 * 2 - 1, sq = s < -0.99 ? 0 : 1 - Math.pow(1 - (s + 1) / 2, 3);
-		if (p.arma) { bD.rotation.set(-2.5 + sq * 2.1, 0, p.lado * (0.7 - sq * 1.3)); cD.rotation.x = -0.35; tronco.rotation.y = p.lado * (0.55 - sq * 1.1); tronco.rotation.x += sq * 0.22; }
-		else { const e = p.lado > 0, x = S(Math.min(1, g * 1.5) * Math.PI); (e ? bE : bD).rotation.x = -1 - x * 0.6; (e ? cE : cD).rotation.x = -1.75 + x * 1.75; tronco.rotation.y = (e ? -1 : 1) * x * 0.5; tronco.rotation.x += x * 0.12; }
+	b.ferro.visible = !!p.treina;
+	if (p.treina) { // barra do chão... ao peito e acima da cabeça, sem pressa
+		const q = (1 - Math.cos(t * 1.7)) / 2, e = q * q * (3 - 2 * q); pE.rotation.set(-0.12, 0, -0.14); pD.rotation.set(-0.12, 0, 0.14); jE.rotation.x = jD.rotation.x = 0.22 - e * 0.14; anca.position.y = 0.72 + e * 0.02;
+		bE.rotation.set(-0.75 - e * 2.25, 0, -0.12); bD.rotation.set(-0.75 - e * 2.25, 0, 0.12); cE.rotation.x = cD.rotation.x = -2.05 + e * 1.95; cabeca.rotation.set(-0.12 - e * 0.15, 0, 0); tronco.rotation.x = -0.04;
+		b.ferro.position.set(0, 1.2 + e * 0.46, 0.24 - e * 0.25);
 	}
-	if (p.giro) { corpo.rotation.y = p.giro * Math.PI * 4; bD.rotation.set(-1.5, 0, -0.2); cD.rotation.x = 0; bE.rotation.z = 1.2; }
+	if (p.braco) { // cotovelo na mesa, e o antebraço a tombar para um lado ou para o outro
+		const f = S(t * 23) * 0.012, m = b.mulher; tronco.rotation.set(0.43, -0.38, 0); cabeca.rotation.set(-0.16, 0.4, p.tombo * 0.1); pE.rotation.x = -0.3; pD.rotation.x = 0.28; jD.rotation.x = 0.2;
+		bD.rotation.set(m ? -1.54 : -1.33, 0, (m ? -0.26 : -0.5) + f); const a = p.tombo * 1.05 + f; qA.setFromEuler(tronco.rotation).multiply(qB.setFromEuler(bD.rotation)).invert(); cD.quaternion.setFromUnitVectors(BAIXO, vA.set(-Math.sin(a) * 0.22, Math.cos(a) * 0.22, 0.15).normalize().applyQuaternion(qA)); bE.rotation.set(-0.45, 0, 0.2); cE.rotation.set(-0.75, 0, 0.4);
+	}
 	if (p.dorme) { corpo.rotation.x = -Math.PI / 2; corpo.position.set(0, 0.52, 0.72); bE.rotation.x = bD.rotation.x = 0; pE.rotation.x = pD.rotation.x = 0; }
-	if (p.morto > 0) { const q = Math.min(1, p.morto * 3); corpo.rotation.x = -Math.PI / 2 * q * q; corpo.position.y = 0.1 * q - Math.max(0, p.morto - 1) * 1.2; bE.rotation.z = q; bD.rotation.z = -q; }
-	b.m.emissive.setRGB(p.dorido * 0.7 + (b.luz || 0), p.dorido * 0.45 + (b.luz || 0), p.dorido * 0.35 + (b.luz || 0));
+	b.m.emissive.setScalar(b.luz || 0);
 }
 
 // --- Carro dos anos 30

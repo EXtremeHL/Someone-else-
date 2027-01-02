@@ -1,15 +1,15 @@
 "use strict";
-// ===== A vida: perícias, amores, lojas, palco, arena e objetivos =====
+// ===== A vida: perícias, amores, lojas, palco, ginásio e objetivos =====
 
 // --- Perícias: a experiência vira nível de 0 a 10
 const nivelPericia = xp => Math.min(10, Math.floor(Math.sqrt(xp / 12)));
 const NOMES_PERICIA = { forca: 'Força', voz: 'Voz', negocio: 'Negócio', charme: 'Charme' };
 const TITULOS = {
 	palco: [[70, 'Estrela da rádio'], [45, 'Voz da vila'], [20, 'Artista da taberna'], [5, 'Voz de estreia'], [0, 'Canta no duche']],
-	arena: ['Sem combates', 'Estreante do ringue', 'Punho conhecido', 'Terror dos pesados', 'Desafiante ao título', 'Campeão da arena'],
+	arena: ['Sem provas de força', 'Braço de estreia', 'Pulso conhecido', 'Terror da mesa', 'Desafiante ao título', 'Campeão do braço de ferro'],
 };
 const tituloPalco = h => TITULOS.palco.find(([f]) => h.fama >= f && (f === 0 || h.pericias.voz > 0))[1];
-const tituloArena = h => TITULOS.arena[h.arena].replace(/ão da/, h.d.g === 'a' ? 'ã da' : 'ão da');
+const tituloArena = h => TITULOS.arena[h.arena].replace('Campeão', h.d.g === 'a' ? 'Campeã' : 'Campeão');
 const pessoa = id => jogo.gente.find(h => h.id === id);
 
 function treinarPericia(h, qual, xp) {
@@ -30,7 +30,7 @@ function noticia(t) {
 const TIPOS_LOJA = {
 	flores: { nome: 'Florista', artigo: 'ramos', custo: 4, cor: '#c2527a' },
 	discos: { nome: 'Discos e Violas', artigo: 'discos', custo: 6, cor: '#3d6d8c' },
-	armas: { nome: 'Armas e Relíquias', artigo: 'relíquias', custo: 9, cor: '#8c5a2b' },
+	armas: { nome: 'Antiguidades e Relíquias', artigo: 'velharias', custo: 9, cor: '#8c5a2b' },
 };
 const PRECOS = [{ nome: 'Barato', m: 1.5, p: 0.97 }, { nome: 'Justo', m: 2.2, p: 0.8 }, { nome: 'Caro', m: 3.4, p: 0.48 }];
 const lojas = {};
@@ -164,19 +164,23 @@ function opcoesCom(a, b) {
 		} });
 	} else if (b.par && b.par !== a.id && !familia(a, b)) r.push({ texto: 'Fazer um elogio', faz: () => dizer(`És um amor. Mas ${pessoa(b.par).primeiro} ia ficar com ciúmes.`, false) });
 	if (b.segue === a) r.push({ texto: 'Fica por aqui', faz: () => { b.segue = null; b.encontro = null; b.parar(); b.decidir(); return dizer('Até logo, então.', true); } });
-	else if (juntos || a.afinidade[b.id] >= 45) r.push({ texto: 'Anda comigo', nota: juntos ? 'de braço dado' : 'ajuda-te a lutar', faz: () => {
+	else if (juntos || a.afinidade[b.id] >= 45) r.push({ texto: 'Anda comigo', nota: juntos ? 'de braço dado' : 'faz-te companhia', faz: () => {
 		if (b.energia < 20) return dizer('Hoje não. Estou de rastos.', false);
 		if (acompanhantes(a).length >= 2) return dizer('Já levas gente a mais.', false);
-		b.parar(); b.segue = a; return dizer(juntos ? 'Contigo, até ao cemitério.' : 'Vamos a isso.', true);
+		b.parar(); b.segue = a; return dizer(juntos ? 'Contigo, até ao fim da estrada.' : 'Vamos a isso.', true);
 	} });
+	if (a.mochila.length) { const i = [...a.mochila].sort((x, y) => x.valor - y.valor)[0]; r.push({ texto: 'Oferecer uma antiguidade', nota: i.nome, faz: () => {
+		a.mochila.splice(a.mochila.indexOf(i), 1); const n = 8 + i.rar * 8; for (const [x, y] of [[a, b], [b, a]]) x.afinidade[y.id] = Math.min(100, x.afinidade[y.id] + n); if (podem) apaixonar(a, b, 5 + i.rar * 4); treinarPericia(a, 'charme', 4); coracoes(a, b, podem ? 4 : 2); som('amor');
+		return dizer(escolher(['Para mim? Vou pô-la na cómoda da entrada.', 'A minha avó tinha uma igual!', 'Que coisa bonita. Onde é que a foste desencantar?']), true);
+	} }); }
 	if (b.id === 'sofia' || b.id === 'iris') r.push({ texto: 'Comprar um chá quente', nota: '12 €', faz: () => {
 		if (a.dinheiro < 12) return dizer('Fiado, só amanhã.', false);
 		a.dinheiro -= 12; a.pocoes++; som('moeda'); return dizer(b.id === 'sofia' ? 'Um gole de cada vez. É receita médica.' : 'Receita da minha avó. Não perguntes.', true);
 	} });
-	if (b.id === 'helena') r.push({ texto: 'Pedir uma lição de luta', nota: '15 €', faz: () => {
+	if (b.id === 'helena') r.push({ texto: 'Pedir uma lição de força', nota: '15 €', faz: () => {
 		if (a.dinheiro < 15) return dizer('Não treino de graça.', false);
 		if (a.energia < 15) return dizer('Mal te aguentas em pé. Dorme primeiro.', false);
-		a.dinheiro -= 15; a.energia -= 12; treinarPericia(a, 'forca', 30); som('soco'); return dizer('Guarda alta. Outra vez. Outra vez!', true);
+		a.dinheiro -= 15; a.energia -= 12; treinarPericia(a, 'forca', 30); som('aperto'); return dizer('Costas direitas. Outra vez. Outra vez!', true);
 	} });
 	if (juntos && !a.casado) r.push({ texto: 'Acabar tudo', faz: () => { separar(a, b); return dizer('Pronto. Fica com os discos.', false); } });
 	if (jogo.eu.poder && !naCripta(b)) r.push({ texto: 'Entrar na cabeça', poder: true, faz: () => jogo.possuir(b) });
@@ -240,7 +244,7 @@ Object.assign(Habitante.prototype, {
 		if (this.energia < 8 && !naCripta(this)) { this.dizer('Já não posso mais. Vou para casa.'); this.segue = this.encontro = null; return this.decidir(); }
 		if (l.carro) return;
 		if (naCripta(l) !== naCripta(this)) { this.x = l.x; this.y = l.y; this.rota = []; }
-		if (naCripta(this) || emCombate(l)) { if (lutarAoLado(this, dt)) return; }
+		if (this.energia < 8) { this.segue = this.encontro = null; sairDaCripta(this); avisar(`${this.primeiro} já não podia mais e voltou para a vila.`); return this.decidir(); }
 		if (l.estado === FAZER && l.ponto) { // senta-se ao pé de quem acompanha
 			if (!this.ponto || this.sentadoCom !== l.ponto) {
 				this.soltar(); this.sentadoCom = l.ponto;
@@ -254,10 +258,6 @@ Object.assign(Habitante.prototype, {
 		if (k < 34) { this.olhar(l); this.rota = []; return; }
 		if ((this.refazer -= dt) <= 0 || !this.rota.length) { this.refazer = 0.35; this.rota = caminho(this, l); this.i = this.rota.length > 1 ? 1 : 0; }
 		andarNaRota(this, dt, Math.min(260, 100 + k * 1.2));
-	},
-	recuperar(dt) {
-		this.dorido = Math.max(0, this.dorido - dt * 5); this.golpe = Math.max(0, this.golpe - dt * 3.4); this.gelo = Math.max(0, this.gelo - dt);
-		for (const k in this.recarga) if (this.recarga[k] > 0) this.recarga[k] -= dt;
 	},
 });
 function andarNaRota(h, dt, vel) {
@@ -314,11 +314,11 @@ const OBJETIVOS = {
 		['Leva a voz ao nível 3', h => nivelPericia(h.pericias.voz) >= 3, h => `${nivelPericia(h.pericias.voz)} / 3`],
 		['Torna-te a Voz da vila', h => h.fama >= 45, h => `${Math.floor(h.fama)} / 45 de fama`],
 		['Torna-te Estrela da rádio', h => h.fama >= 70, h => `${Math.floor(h.fama)} / 70 de fama`]]],
-	arena: ['Lutador', [
-		['Treina no saco da arena até Força 1', h => nivelPericia(h.pericias.forca) >= 1, () => 'Arena do Tanoeiro'],
-		['Vence o primeiro combate no ringue', h => h.arena >= 1, () => ''],
+	arena: ['Atleta', [
+		['Levanta pesos no ginásio até Força 1', h => nivelPericia(h.pericias.forca) >= 1, () => 'Ginásio do Tanoeiro, a nascente'],
+		['Ganha a primeira partida de braço de ferro', h => h.arena >= 1, () => ''],
 		['Chega a Força 3', h => nivelPericia(h.pericias.forca) >= 3, h => `${nivelPericia(h.pericias.forca)} / 3`],
-		['Sobe a Terror dos pesados', h => h.arena >= 3, h => `${h.arena} / 3 vitórias`],
+		['Sobe a Terror da mesa', h => h.arena >= 3, h => `${h.arena} / 3 vitórias`],
 		['Tira o cinto à Helena', h => h.arena >= 5, h => `${h.arena} / 5 vitórias`]]],
 	amor: ['Coração', [
 		['Elogia alguém livre até haver faísca', h => h.par || Object.values(h.amor).some(v => v >= 25), h => `${Math.round(Math.max(0, ...Object.values(h.amor)))} / 25`],
@@ -331,7 +331,7 @@ const CRIPTA_OBJ = [1, 3, 6, 9];
 function verObjetivo(h) {
 	const [, passos] = OBJETIVOS[h.sonho];
 	if (h.objetivo < passos.length && passos[h.objetivo][1](h)) {
-		h.objetivo++; h.dinheiro += 15; darXp(h, 25);
+		h.objetivo++; h.dinheiro += 15;
 		avisar(`Objetivo cumprido · +15 €`); som('subir'); h.registar('Cumpriu: ' + passos[h.objetivo - 1][0]);
 	}
 }

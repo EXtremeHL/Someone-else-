@@ -36,15 +36,10 @@
   <div id="joy" role="application" aria-label="Joystick para andar"><i></i></div>
   <div id="barra" class="ferro">
     <div id="linha">
-      <button class="golpe" data-n="0" title="Rodopio (1)"><svg viewBox="0 0 32 32"><path d="M16 5a11 11 0 1 1-10.5 14M5 25l.5-6 6 .5M16 10v6l4 3"/></svg><kbd>1</kbd><em></em></button>
-      <button class="golpe" data-n="1" title="Fogo-fátuo (2 ou botão direito)"><svg viewBox="0 0 32 32"><path d="M17 4c1 6 8 8 8 15a9 9 0 0 1-18 0c0-4 3-6 4-9 2 2 2 4 2 5 3-2 5-6 4-11z"/></svg><kbd>2</kbd><em></em></button>
-      <button class="golpe" data-n="2" title="Investida (3)"><svg viewBox="0 0 32 32"><path d="M3 11h9M2 16h12M3 21h9M16 7l11 9-11 9 4-9z"/></svg><kbd>3</kbd><em></em></button>
-      <button class="golpe" data-n="3" title="Hálito da cripta (4)"><svg viewBox="0 0 32 32"><path d="M16 3v26M5 9.5l22 13M27 9.5l-22 13M12 5l4 4 4-4M12 27l4-4 4 4"/></svg><kbd>4</kbd><em></em></button>
       <button id="pocao" title="Beber um chá (Q)"><svg viewBox="0 0 32 32"><path d="M6 13h17v7a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7zM23 15h2a3.5 3.5 0 0 1 0 7h-2M11 9c-2-2 2-3 0-5M17 9c-2-2 2-3 0-5"/></svg><span>Chá</span><kbd>Q</kbd><u>2</u></button>
       <button id="abrir-mochila" title="Mochila (I)"><svg viewBox="0 0 32 32"><path d="M8 12h16l2 16H6zM11 12c0-9 10-9 10 0M12 18h8"/></svg><span>Mochila</span><kbd>I</kbd></button>
       <button id="abrir-vida" title="Vida e perícias (C)"><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="5"/><path d="M6 28c0-13 20-13 20 0"/></svg><span>Vida</span><kbd>C</kbd></button>
     </div>
-    <div id="xp"><i></i></div>
     <div id="estado"><span id="eu-nome"></span><span id="eu-que"></span><span id="eu-dinheiro"></span></div>
     <div id="medidores">
       <div id="m-energia"><svg viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 1 1 10 4.5a6.5 6.5 0 0 0 9 10z"/></svg><p>Energia<span id="diz-energia"></span></p><i id="energia2"></i></div>
@@ -71,19 +66,18 @@
 <section id="j-ajuda" class="janela ferro" hidden><header><h2>Como se joga</h2><button class="fechar" aria-label="Fechar">×</button></header>
   <div class="rola">
     <ul>
-      <li><b>Clica no chão</b> para andar, numa pessoa para falar, num monstro para o atacar. No telemóvel, toca ou usa o joystick.</li>
-      <li><b>Botão direito</b> lança o fogo-fátuo. As teclas 1 a 4 usam os quatro golpes, que só aparecem na barra quando há perigo.</li>
-      <li><b>Energia e comida:</b> dorme ou bebe um chá (Q) quando te cansares, e come quando tiveres fome. De barriga vazia cansas-te mais depressa. Ninguém morre: quem chega ao fim das forças adormece e acorda na clínica.</li>
+      <li><b>Clica no chão</b> para andar, numa pessoa para falar, num objeto para o usar. No telemóvel, toca ou usa o joystick.</li>
+      <li><b>Energia e comida:</b> dorme ou bebe um chá (Q) quando te cansares, e come quando tiveres fome. De barriga vazia cansas-te mais depressa. Quem chega ao fim das forças adormece e acorda na clínica, com um chá ao lado.</li>
       <li><b>E</b> interage com o que está perto. <b>I</b> abre a mochila e <b>C</b> a ficha de vida. <b>G</b> gere a tua loja.</li>
       <li><b>O teu poder</b> acorda na primeira conversa. Chega-te a alguém e carrega em <b>P</b>, ou escolhe "Entrar na cabeça" quando falas. O teu corpo fica em transe. <b>Esc</b> traz-te de volta.</li>
       <li><b>Sem profissão:</b> leva recados, faz biscates onde houver um posto livre e dorme no quarto da taberna.</li>
       <li><b>Loja:</b> há duas à venda, a nascente. Só vende com alguém ao balcão: tu ou um aprendiz.</li>
       <li><b>Palco:</b> na Taberna da Lua, das 17:00 às 2:30. Acerta nas notas com A S D F ou com os dedos.</li>
-      <li><b>Arena:</b> treina no saco para ganhar força e sobe ao ringue. São cinco adversários até ao cinto.</li>
+      <li><b>Ginásio:</b> levanta pesos para ganhar força e senta-te à mesa do braço de ferro. Carrega quando a agulha passar no dourado. São cinco rivais até ao cinto.</li>
       <li><b>Amor:</b> elogia, oferece flores, convida para sair. Quem namora contigo passeia de braço dado e desce contigo às catacumbas.</li>
-      <li><b>Catacumbas:</b> a escada está na Capela Velha. Há arcas, monstros e, de três em três pisos, o Coveiro.</li>
+      <li><b>Catacumbas:</b> a escada está na Capela Velha. São sossegadas: há arcas, moedas e antiguidades para vender ou oferecer. De três em três pisos há uma arca antiga, com peças raras. Cada escada cansa um pouco.</li>
     </ul>
-    <p class="teclado">Também: WASD andar, Shift+clique atacar parado, Tab observar ou controlar quem possuis, Espaço pausa, T telhados, M música e som.</p>
+    <p class="teclado">Também: WASD andar, Tab observar ou controlar quem possuis, Espaço pausa, 1 a 4 velocidade do tempo, T telhados, M música e som.</p>
     <button id="recomecar">Recomeçar do primeiro dia</button>
   </div>
 </section>
@@ -92,6 +86,14 @@
   <header><b id="c-nome"></b><span id="c-pontos"></span><button id="c-sair">Sair do palco</button></header>
   <canvas id="pauta" aria-label="Notas a acertar"></canvas>
   <div id="c-fim" hidden></div>
+</section>
+
+<section id="prova" class="ferro" hidden>
+  <header><b>Braço de ferro</b><span id="p-nome"></span><button id="p-sair">Desistir</button></header>
+  <div id="p-pos" aria-hidden="true"><i></i></div><div class="lados"><span>Rival</span><span>Tu</span></div>
+  <div id="p-pista" aria-hidden="true"><i></i><b></b></div>
+  <p id="p-dizer" role="status"></p>
+  <button id="p-forca" class="forte">Força!</button>
 </section>
 
 <section id="entrada" class="rola">
@@ -120,7 +122,8 @@
 <script src="js/habitante.js"></script>
 <script src="js/carros.js"></script>
 <script src="js/vida.js"></script>
-<script src="js/combate.js"></script>
+<script src="js/catacumbas.js"></script>
+<script src="js/braco.js"></script>
 <script src="js/som.js"></script>
 <script src="js/musica.js"></script>
 <script src="js/modelos.js"></script>

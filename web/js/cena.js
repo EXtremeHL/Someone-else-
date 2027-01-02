@@ -190,14 +190,15 @@ function montarCripta() {
 		const x = d.x + 0.5, z = d.y + 0.5;
 		if (d.t === 'pilar') P.caixa(tinta, x, 0, z, 0.8, 0.22, 0.8).cil(tinta, x, 0.2, z, 0.28, 0.25, 1.5, {}, 10).caixa(tinta, x, 1.65, z, 0.74, 0.2, 0.74);
 		if (d.t === 'caixao') P.caixa(tom(tinta, 0.05), x, 0, z, 0.72, 0.5, 0.98).caixa(tom(tinta, 0.2), x + 0.08, 0.5, z, 0.78, 0.12, 1.02, { ry: 0.14 }).caixa(tom(tinta, -0.2), x + 0.08, 0.62, z, 0.08, 0.04, 0.6, { ry: 0.14 }).caixa(tom(tinta, -0.2), x + 0.08, 0.62, z - 0.12, 0.34, 0.04, 0.08, { ry: 0.14 });
-		if (d.t === 'ossos') { for (let i = 0; i < 6; i++) S.cil('#b8ae92', x + (r() - 0.5) * 0.6, 0.02, z + (r() - 0.5) * 0.6, 0.022, 0.022, 0.3, { rx: Math.PI / 2, ry: r() * 6 }, 5); S.bola('#c9bfa2', x + 0.1, 0.09, z, 0.09, {}, 8).bola('#0c0808', x + 0.07, 0.1, z + 0.08, 0.022, {}, 6).bola('#0c0808', x + 0.13, 0.1, z + 0.08, 0.022, {}, 6); }
+		if (d.t === 'jarros') for (let i = 0; i < 3; i++) { const a = d.a + i * 2.1, X = x + Math.cos(a) * 0.24, Z = z + Math.sin(a) * 0.24, e = 0.7 + r() * 0.5, c = ['#a8643c', '#8a5a3a', '#b8825a'][i]; S.cil(c, X, 0, Z, 0.13 * e, 0.08 * e, 0.16 * e, {}, 12).cil(c, X, 0.16 * e, Z, 0.07 * e, 0.13 * e, 0.13 * e, {}, 12).cil(tom(c, 0.15), X, 0.29 * e, Z, 0.085 * e, 0.07 * e, 0.04 * e, {}, 12); }
+		if (d.t === 'cogumelos') { for (let i = 0; i < 6; i++) { const X = x + (r() - 0.5) * 0.6, Z = z + (r() - 0.5) * 0.6, e = 0.6 + r() * 0.8; S.cil('#e6dcc4', X, 0, Z, 0.022 * e, 0.03 * e, 0.12 * e, {}, 7).cil(i % 3 ? '#5ac0b0' : '#8ad8a0', X, 0.11 * e, Z, 0.01, 0.08 * e, 0.06 * e, {}, 10); } brilhosCripta.push({ x, y: 0.25, z, r: 3.4, f: 2.2, cor: '#5ad8c0', pequeno: true }); }
 		if (d.t === 'velas') { for (let i = 0; i < 5; i++) S.cil('#d8ccb0', x + (r() - 0.5) * 0.4, 0, z + (r() - 0.5) * 0.4, 0.04, 0.035, 0.08 + r() * 0.2, {}, 7); brilhosCripta.push({ x, y: 0.35, z, r: 4, f: 3, cor: '#ff9a3a', chama: 0.5 }); }
 	}
 	for (const t of cripta.tochas) { const x = t.x * U + (t.lado === 'o' ? 0.12 : 0), z = t.y * U + (t.lado === 'n' ? 0.12 : 0); F.cil('#2a2420', x, 1.0, z, 0.03, 0.055, 0.42, {}, 6).cil('#5a4a3a', x, 1.36, z, 0.06, 0.09, 0.09, {}, 8); brilhosCripta.push({ x, y: 1.55, z, r: 6.5, f: 7, cor: '#ffa45a', chama: 1 }); }
-	const esc = (p, desce) => { const x = p.x * U, z = p.y * U; if (desce) { P.caixa(tinta, x, 0, z - 0.72, 1.7, 0.2, 0.2).caixa(tinta, x - 0.8, 0, z, 0.2, 0.2, 1.5).caixa(tinta, x + 0.8, 0, z, 0.2, 0.2, 1.5); S.caixa('#010101', x, 0.004, z, 1.4, 0.02, 1.3); for (let i = 0; i < 4; i++) P.caixa(tom(tinta, -0.2 - i * 0.2), x, 0.012, z + 0.52 - i * 0.26, 1.38, 0.03, 0.2); brilhosCripta.push({ x, y: 0.5, z, r: 5, f: 5, cor: '#ff4a2a' }); } else { for (let i = 0; i < 4; i++) P.caixa(tom(tinta, 0.1), x, i * 0.17, z - 0.1 - i * 0.24, 1.2, 0.17, 0.26); brilhosCripta.push({ x, y: 1.4, z: z - 0.7, r: 6, f: 7, cor: '#8fc4ff' }); } };
+	const esc = (p, desce) => { const x = p.x * U, z = p.y * U; if (desce) { P.caixa(tinta, x, 0, z - 0.72, 1.7, 0.2, 0.2).caixa(tinta, x - 0.8, 0, z, 0.2, 0.2, 1.5).caixa(tinta, x + 0.8, 0, z, 0.2, 0.2, 1.5); S.caixa('#010101', x, 0.004, z, 1.4, 0.02, 1.3); for (let i = 0; i < 4; i++) P.caixa(tom(tinta, -0.2 - i * 0.2), x, 0.012, z + 0.52 - i * 0.26, 1.38, 0.03, 0.2); brilhosCripta.push({ x, y: 0.5, z, r: 5, f: 5, cor: '#ffa050' }); } else { for (let i = 0; i < 4; i++) P.caixa(tom(tinta, 0.1), x, i * 0.17, z - 0.1 - i * 0.24, 1.2, 0.17, 0.26); brilhosCripta.push({ x, y: 1.4, z: z - 0.7, r: 6, f: 7, cor: '#8fc4ff' }); } };
 	esc(cripta.entrada, false); esc(cripta.saida, true);
 	for (const [M, m] of [[C, MAT.laje], [P, MAT.pedra], [S, MAT.liso], [F, MAT.metal], [W, MAT.madeira]]) if (!M.vazio) cripta3d.add(M.malha(m));
-	for (const b of cripta.baus) { const g = grupo(cripta3d, b.x * U, 0, b.y * U), t = grupo(g, 0, 0.36, -0.22); g.add(new Molde().caixa('#5a3820', 0, 0, 0, 0.72, 0.36, 0.44).caixa('#b8923f', 0, 0.1, 0.225, 0.12, 0.16, 0.02).caixa('#3a3c42', -0.28, 0, 0, 0.06, 0.37, 0.46).caixa('#3a3c42', 0.28, 0, 0, 0.06, 0.37, 0.46).malha(MAT.liso)); t.add(new Molde().cil('#6b4528', 0, -0.36, 0.22, 0.22, 0.22, 0.72, { rz: Math.PI / 2, ex: 1 }, 14).malha(MAT.liso)); baus3d.push({ b, t }); }
+	for (const b of cripta.baus) { const g = grupo(cripta3d, b.x * U, 0, b.y * U), t = grupo(g, 0, 0.36, -0.22); g.add(new Molde().caixa('#5a3820', 0, 0, 0, 0.72, 0.36, 0.44).caixa('#b8923f', 0, 0.1, 0.225, 0.12, 0.16, 0.02).caixa('#3a3c42', -0.28, 0, 0, 0.06, 0.37, 0.46).caixa('#3a3c42', 0.28, 0, 0, 0.06, 0.37, 0.46).malha(MAT.liso)); t.add(new Molde().cil('#6b4528', 0, -0.36, 0.22, 0.22, 0.22, 0.72, { rz: Math.PI / 2, ex: 1 }, 14).malha(MAT.liso)); baus3d.push({ b, t }); if (b.rara) brilhosCripta.push({ x: b.x * U, y: 0.7, z: b.y * U, r: 4, f: 4, cor: '#ffc060' }); }
 }
 
 // --- Luzes: sol/lua, céu, um punhado de lâmpadas que saltam para as fontes mais próximas e a tocha de quem controlas
@@ -207,14 +208,14 @@ const lampadas = Array.from({ length: ALTA ? 8 : 4 }, () => { const l = new THRE
 const tocha = new THREE.PointLight('#ffc79a', 0, 9, 1.3); cena.add(tocha); if (ALTA) { tocha.castShadow = true; tocha.shadow.mapSize.set(512, 512); tocha.shadow.bias = -0.004; tocha.shadow.normalBias = 0.05; tocha.shadow.camera.near = 0.2; tocha.shadow.camera.far = 10; tocha.shadow.autoUpdate = false; }
 const fatorNoite = h => h < 12 ? 1 - suave(5, 7.5, h) : suave(18, 20.5, h), fatorOuro = h => Math.max(0, 1 - Math.abs(h - 18.3) / 2.1, 1 - Math.abs(h - 7) / 1.6);
 const mistura = (a, b, t) => _c.set(a).lerp(new THREE.Color(b), t);
-const cam = { x: 35 * T, y: 21 * T, d: 46, alvoH: 17, giro: 0, treme: 0, dx: 0, dy: 0 };
+const cam = { x: 35 * T, y: 21 * T, d: 46, alvoH: 17, giro: 0, dx: 0, dy: 0 };
 
 // --- Partículas e halos
 const NP = 900, part = { i: 0, v: new Float32Array(NP * 3), t: new Float32Array(NP), t0: new Float32Array(NP), gr: new Float32Array(NP), tm: new Float32Array(NP), al: new Float32Array(NP) };
 const matPontos = extra => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { esc: { value: 600 } }, vertexShader: 'attribute float tam;attribute vec4 cor4;varying vec4 c;uniform float esc;void main(){c=cor4;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=tam*esc/-p.z;}', fragmentShader: 'varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d),2.);gl_FragColor=vec4(c.rgb*c.a*a,a*c.a);}', ...extra });
 const nuvem = (n, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('cor4', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('tam', new THREE.BufferAttribute(new Float32Array(n), 1)); const p = new THREE.Points(g, m); p.frustumCulled = false; cena.add(p); return p; };
 const pPart = nuvem(NP, matPontos()), pHalo = nuvem(160, matPontos());
-const pEscuro = nuvem(200, matPontos({ blending: THREE.NormalBlending, fragmentShader: 'varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.2,d);gl_FragColor=vec4(c.rgb,a*c.a);}' })); // sangue, fumo, pó
+const pEscuro = nuvem(200, matPontos({ blending: THREE.NormalBlending, fragmentShader: 'varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.2,d);gl_FragColor=vec4(c.rgb,a*c.a);}' })); // fumo e pó
 const esc_ = { i: 0, v: new Float32Array(600), t: new Float32Array(200), t0: new Float32Array(200), gr: new Float32Array(200), tm: new Float32Array(200), al: new Float32Array(200) };
 function emitir(escuro, x, y, z, vx, vy, vz, vida, tam, cor, gr = 0, alfa = 1) {
 	const p = escuro ? pEscuro : pPart, s = escuro ? esc_ : part, n = s.t.length, i = s.i = (s.i + 1) % n, a = p.geometry.attributes; a.position.setXYZ(i, x, y, z); _c.set(cor); a.cor4.setXYZW(i, _c.r, _c.g, _c.b, alfa); s.v.set([vx, vy, vz], i * 3); s.t[i] = s.t0[i] = vida; s.gr[i] = gr; s.tm[i] = tam; s.al[i] = alfa;
@@ -229,50 +230,51 @@ function efeito(nome, sx, sy) {
 	const x = sx * U, z = sy * U, R = Math.random, muitos = (n, f) => { for (let i = 0; i < n; i++) f(R() * 6.28, R()); };
 	switch (nome) {
 		case 'suor': return muitos(6, (a, k) => emitir(false, x, 1.35, z, Math.cos(a) * 1.5, 1 + k * 2, Math.sin(a) * 1.5, 0.4, 0.07, '#cfe6ff', 7));
-		case 'cinza': return muitos(22, (a, k) => emitir(true, x + Math.cos(a) * k * 0.3, 0.2 + R(), z + Math.sin(a) * k * 0.3, Math.cos(a) * 0.4, 0.4 + R() * 0.8, Math.sin(a) * 0.4, 0.9 + k * 0.6, 0.3, '#2a2326', -0.2, 0.5)), muitos(8, (a, k) => emitir(false, x, 0.7, z, Math.cos(a), 1 + k * 2, Math.sin(a), 0.8, 0.09, '#ff6a2a', 1));
-		case 'explosao': clarao = { t: 0.3, x, z, cor: '#ff8a34', f: 26 }; anel(x, z, 1.5, '#ff7a2a', 0.35); return muitos(26, (a, k) => emitir(false, x, 0.8, z, Math.cos(a) * (1 + k * 3.4), (R() - 0.2) * 3.4, Math.sin(a) * (1 + k * 3.4), 0.3 + k * 0.4, 0.16 + R() * 0.24, R() < 0.5 ? '#ff7a1c' : '#ffc04a', 2));
-		case 'rodopio': anel(x, z, 2.1, '#ffd9a0', 0.32, 1.6); return muitos(26, a => emitir(false, x + Math.cos(a) * 1.5, 0.8, z + Math.sin(a) * 1.5, -Math.sin(a) * 4, 0.3, Math.cos(a) * 4, 0.32, 0.13, '#ffd9a0'));
-		case 'gelo': clarao = { t: 0.5, x, z, cor: '#6ac0ff', f: 30 }; anel(x, z, 3.7, '#6ac8ff', 0.6); anel(x, z, 2.4, '#b8ecff', 0.45); return muitos(60, (a, k) => emitir(false, x, 0.3, z, Math.cos(a) * (2 + k * 5), R() * 1.4, Math.sin(a) * (2 + k * 5), 0.5 + R() * 0.4, 0.2, '#8fd8ff', 1));
 		case 'nivel': clarao = { t: 0.9, x, z, cor: '#ffd36a', f: 34 }; anel(x, z, 2.4, '#ffd36a', 0.9); return muitos(70, (a, k) => emitir(false, x + Math.cos(a) * 0.6, k * 0.4, z + Math.sin(a) * 0.6, 0, 1.5 + R() * 3, 0, 0.8 + R() * 0.7, 0.13, '#ffd36a'));
 		case 'cura': return muitos(26, (a, k) => emitir(false, x + Math.cos(a) * 0.4, k, z + Math.sin(a) * 0.4, 0, 1 + R(), 0, 0.8, 0.12, '#ffc46a'));
-		case 'sombra': return muitos(20, (a, k) => emitir(true, x + Math.cos(a) * 0.3, 0.05, z + Math.sin(a) * 0.3, Math.cos(a) * 0.3, 0.6 + k * 1.4, Math.sin(a) * 0.3, 1, 0.34, '#120a16', -0.2, 0.7)), muitos(8, (a, k) => emitir(false, x, 0.2, z, Math.cos(a) * 0.5, 1 + k * 2, Math.sin(a) * 0.5, 0.8, 0.1, '#7dff9a'));
-		case 'impacto': anel(x, z, 1.9, '#ffb06a', 0.35); return muitos(20, (a, k) => emitir(true, x, 0.1, z, Math.cos(a) * (1 + k * 2), 0.5 + R(), Math.sin(a) * (1 + k * 2), 0.7, 0.34, '#4a4038', 0.6, 0.6));
 		case 'ouro': return muitos(26, (a, k) => emitir(false, x, 0.5, z, Math.cos(a) * 1.2, 1.5 + k * 2.2, Math.sin(a) * 1.2, 0.8, 0.1, '#ffd36a', 5));
-		case 'rasto': return muitos(4, () => emitir(true, x + (R() - 0.5) * 0.3, 0.1 + R() * 0.5, z + (R() - 0.5) * 0.3, 0, 0.3, 0, 0.45, 0.32, '#6b5f54', -0.2, 0.4));
 	}
 }
-const tremer = n => { cam.treme = Math.max(cam.treme, n); };
 
-// --- Gente, bestas, saque e carros
-const bonecos = new Map(), saque3d = new Map(), tiros3d = [], carros3d = jogoCarros => jogoCarros.map(c => { const g = criarCarro(c.cor); vila3d.add(g); return g; });
+// --- Gente, achados e carros
+const bonecos = new Map(), saque3d = new Map(), carros3d = jogoCarros => jogoCarros.map(c => { const g = criarCarro(c.cor); vila3d.add(g); return g; });
 let carros = [];
 const pose = { };
-function arranjarBoneco(e, tipo, d) { let b = bonecos.get(e); if (!b) { b = criarBoneco(d, tipo); bonecos.set(e, b); vivos.add(b.raiz); } b.visto = true; return b; }
+function arranjarBoneco(e, d) { let b = bonecos.get(e); if (!b) { b = criarBoneco(d); bonecos.set(e, b); vivos.add(b.raiz); } b.visto = true; return b; }
 function rodar(b, dir, dt) { const a = Math.atan2(dir.x, dir.y); if (b.ang === undefined) b.ang = a; b.ang += difAng(b.ang, a) * Math.min(1, dt * 14); b.raiz.rotation.y = b.ang; }
 function desenharGente(dt, t, zonaCripta) {
 	for (const b of bonecos.values()) b.visto = false;
 	for (const h of jogo.gente) {
 		if (h.escondida || h.carro || naCripta(h) !== zonaCripta) { const b = bonecos.get(h); if (b) { b.visto = true; b.raiz.visible = false; } continue; }
-		const b = arranjarBoneco(h, 'gente', h.d), tp = h.estado === FAZER && h.ponto ? h.ponto.tipo : '', luta = emCombate(h) || zonaCripta || jogo.duelo && h === jogo.corpo, ed = edificioEm(h);
+		const b = arranjarBoneco(h, h.d), tp = h.estado === FAZER && h.ponto ? h.ponto.tipo : '', ed = edificioEm(h), u = jogo.prova;
 		b.raiz.visible = jogo.interior ? ed === jogo.interior : !(ed && edificios3d[ed].op > 0.97);
-		const pal = ['palco', 'danca'].includes(tp) || ed === 'taberna' && 'PpD'.includes((moveis.find(m => m.x === cel(h.x) && m.y === cel(h.y)) || { l: '.' }).l) ? 0.16 : ed === 'arena' && noRingue(h) ? 0.05 : 0;
+		const pal = ['palco', 'danca'].includes(tp) || ed === 'taberna' && 'PpD'.includes((moveis.find(m => m.x === cel(h.x) && m.y === cel(h.y)) || { l: '.' }).l) ? 0.16 : ed === 'arena' && noEstrado(h) ? 0.05 : 0;
 		b.raiz.position.set(h.x * U, pal, h.y * U + (tp === 'cama' ? 0.12 : 0)); rodar(b, tp === 'treino' ? { x: 0, y: 1 } : h.dir, dt);
-		const arma = h.equip.arma, chave = arma && luta && !jogo.duelo ? arma.forma + arma.rar : '';
-		if (b.chave !== chave) { b.chave = chave; if (b.arma) b.mao.remove(b.arma); b.arma = chave ? criarArma(arma.forma, ['#9aa0a8', '#8fa4e0', '#e0c866', '#ff9a4a'][arma.rar]) : null; if (b.arma) b.mao.add(b.arma); if (b.bengala) b.bengala.visible = !chave; }
-		h.giro = Math.max(0, (h.giro || 0) - dt * 2.8);
-		Object.assign(pose, { anda: h.anda, passo: h.passo, corre: h.corre || h.investida, dorme: tp === 'cama', sentado: ['convivio', 'comer', 'lazer', 'aula'].includes(tp), come: tp === 'comer', palmas: jogo.evento && jogo.evento.local === ed && tp === 'convivio', trabalha: tp === 'trabalho', rega: ['horta', 'jardim'].includes(tp), canta: tp === 'palco', danca: tp === 'danca', treina: tp === 'treino', guarda: luta && !chave, golpe: h.golpe, lado: h.golpeLado, arma: !!chave, morto: jogo.duelo && jogo.duelo.fim && h.energia <= 0 && h === jogo.corpo ? 1 : 0, giro: h.giro, dorido: h.dorido, carga: 0, fala: h.falaT > 0 && !h.anda });
+		Object.assign(pose, { anda: h.anda, passo: h.passo, corre: h.corre, dorme: tp === 'cama', sentado: ['convivio', 'comer', 'lazer', 'aula'].includes(tp), come: tp === 'comer', palmas: jogo.evento && jogo.evento.local === ed && tp === 'convivio', trabalha: tp === 'trabalho', rega: ['horta', 'jardim'].includes(tp), canta: tp === 'palco', danca: tp === 'danca', treina: tp === 'treino', braco: u && h === u.h ? 1 : 0, tombo: u ? u.pos : 0, fala: h.falaT > 0 && !h.anda });
 		b.luz = h === rato.alvo ? 0.09 : 0; animarBoneco(b, pose, t);
 	}
-	for (const m of jogo.monstros) {
-		if (naCripta(m) !== zonaCripta) continue;
-		const b = arranjarBoneco(m, m.tipo, m.d || { nome: m.id }); b.raiz.visible = zonaCripta ? cripta.visto[idx(cel(m.x), cel(m.y))] === 1 : !jogo.interior || edificioEm(m) === jogo.interior; b.raiz.position.set(m.x * U, m.ringue ? 0.05 : 0, m.y * U); rodar(b, m.dir, dt);
-		Object.assign(pose, { anda: m.anda, passo: m.passo, corre: m.tipo === 'carnical', dorme: false, sentado: false, come: false, palmas: false, trabalha: false, rega: false, canta: false, danca: false, treina: false, guarda: m.ringue, golpe: m.golpe, lado: 1, arma: !m.ringue, morto: m.vida <= 0 ? Math.max(0.01, m.ringue ? 1 - Math.max(0, (jogo.duelo && jogo.duelo.fim || 0) - 1.6) / 0.8 : m.morto) : 0, giro: 0, dorido: m.dorido + (m.gelo > 0 ? 0 : 0), carga: m.carga, fala: false });
-		b.luz = m === rato.alvo ? 0.12 : 0; animarBoneco(b, pose, t); if (m.gelo > 0) b.m.emissive.setRGB(0.05, 0.2, 0.4);
+	if (jogo.prova && !zonaCripta) { // quem está do outro lado da mesa
+		const u = jogo.prova, m = u.rival, b = arranjarBoneco(m, m.d); b.raiz.visible = jogo.interior === 'arena'; b.raiz.position.set(m.x * U, 0.05, m.y * U); rodar(b, m.dir, dt);
+		for (const k in pose) pose[k] = false; Object.assign(pose, { passo: 0, braco: 1, tombo: -u.pos }); b.luz = 0; animarBoneco(b, pose, t);
 	}
 	for (const [e, b] of bonecos) if (!b.visto) { vivos.remove(b.raiz); b.raiz.traverse(o => { if (o.geometry && !Object.values(PECAS).includes(o.geometry)) o.geometry.dispose(); }); b.m.dispose(); bonecos.delete(e); }
-	// saque no chão
-	for (const i of jogo.chao) if (!saque3d.has(i)) { const M = new Molde(), g = new THREE.Group(); if (i.ouro) for (let k = 0; k < 7; k++) M.cil('#d8a83a', (Math.random() - 0.5) * 0.22, k * 0.014, (Math.random() - 0.5) * 0.2, 0.05, 0.05, 0.016, {}, 10); else if (i.pocao) M.cil('#e8dcc0', 0, 0.07, 0, 0.09, 0.065, 0.12, {}, 12).cil('#8a4a1c', 0, 0.131, 0, 0.078, 0.078, 0.006, {}, 12); else if (i.item.slot === 'arma') { g.add(criarArma(i.item.forma)); g.children[0].position.y = 0.05; } else if (i.item.slot === 'corpo') M.caixa('#5a4030', 0, 0, 0, 0.36, 0.1, 0.3).caixa('#8a6a4a', 0, 0.1, 0, 0.2, 0.05, 0.2); else M.juntar(peca('anel3', () => new THREE.TorusGeometry(1, 0.3, 6, 14)), '#d8b35a', 0, 0.09, 0, { sx: 0.07, sy: 0.07, sz: 0.07 }); if (!M.vazio) g.add(M.malha(MAT.metal)); g.position.set(i.x * U, 0.02, i.y * U); g.rotation.y = Math.random() * 6; cena.add(g); saque3d.set(i, g); }
+	// achados no chão
+	for (const i of jogo.chao) if (!saque3d.has(i)) { const M = new Molde(), g = new THREE.Group(); if (i.ouro) for (let k = 0; k < 7; k++) M.cil('#d8a83a', (Math.random() - 0.5) * 0.22, k * 0.014, (Math.random() - 0.5) * 0.2, 0.05, 0.05, 0.016, {}, 10); else if (i.pocao) M.cil('#e8dcc0', 0, 0.07, 0, 0.09, 0.065, 0.12, {}, 12).cil('#8a4a1c', 0, 0.131, 0, 0.078, 0.078, 0.006, {}, 12); else peca3d(M, i.item.forma); if (!M.vazio) g.add(M.malha(MAT.metal)); g.position.set(i.x * U, 0.02, i.y * U); g.rotation.y = Math.random() * 6; cena.add(g); saque3d.set(i, g); }
 	for (const [i, g] of saque3d) { if (!jogo.chao.includes(i)) { cena.remove(g); saque3d.delete(i); continue; } g.visible = !jogo.interior || edificioEm(i) === jogo.interior; g.position.y = 0.03 + Math.max(0, Math.sin(Math.min(1, i.t * 2.5) * Math.PI)) * 0.7; if (i.item && i.item.rar > 1 && Math.random() < dt * 14) emitir(false, i.x * U + (Math.random() - 0.5) * 0.2, 0.1, i.y * U, 0, 1.4, 0, 1, 0.14, RARIDADES[i.item.rar].cor); }
+}
+
+// As antiguidades, tal como ficam pousadas no chão
+function peca3d(M, forma) {
+	switch (forma) {
+		case 'relogio': return M.cil('#c9a24a', 0, 0, 0, 0.1, 0.1, 0.03, {}, 18).cil('#f4ecd8', 0, 0.03, 0, 0.082, 0.082, 0.006, {}, 18).caixa('#1a1412', 0, 0.036, -0.025, 0.01, 0.004, 0.06).caixa('#1a1412', 0.02, 0.036, 0, 0.05, 0.004, 0.01).cil('#c9a24a', 0, 0.01, -0.12, 0.02, 0.02, 0.02, {}, 8);
+		case 'azulejo': return M.caixa('#eef0ea', 0, 0, 0, 0.26, 0.03, 0.26).caixa('#2f5a9a', 0, 0.03, 0, 0.15, 0.004, 0.15, { ry: 0.785 }).caixa('#e8c65a', 0, 0.034, 0, 0.07, 0.004, 0.07);
+		case 'livro': return M.caixa('#6b2418', 0, 0, 0, 0.2, 0.06, 0.27).caixa('#efe4c8', 0.008, 0.008, 0, 0.196, 0.044, 0.25).caixa('#d8b35a', 0, 0.06, 0, 0.1, 0.003, 0.14);
+		case 'caixa': return M.caixa('#5a3018', 0, 0, 0, 0.26, 0.12, 0.18).caixa('#8a4a24', 0, 0.12, 0, 0.27, 0.02, 0.19).cil('#d8b35a', 0.15, 0.05, 0, 0.012, 0.012, 0.06, { rz: 1.57 }, 6).caixa('#d8b35a', 0, 0.06, 0.092, 0.04, 0.05, 0.006);
+		case 'jarro': return M.cil('#3a62a0', 0, 0, 0, 0.1, 0.06, 0.1, {}, 14).cil('#e6e8e8', 0, 0.1, 0, 0.06, 0.1, 0.09, {}, 14).cil('#3a62a0', 0, 0.19, 0, 0.075, 0.05, 0.05, {}, 14);
+		case 'castical': return M.cil('#c9a24a', 0, 0, 0, 0.09, 0.1, 0.02, {}, 14).cil('#c9a24a', 0, 0.02, 0, 0.02, 0.03, 0.18, {}, 10).cil('#c9a24a', 0, 0.2, 0, 0.05, 0.03, 0.03, {}, 12).cil('#efe6cc', 0, 0.23, 0, 0.022, 0.022, 0.1, {}, 8);
+		case 'amuleto': return M.cil('#d8b35a', 0, 0, 0, 0.08, 0.08, 0.02, {}, 16).bola('#3f8a6a', 0, 0.025, 0, 0.05, { ey: 0.5 });
+		default: return M.juntar(peca('anel3', () => new THREE.TorusGeometry(1, 0.3, 6, 14)), '#d8b35a', 0, 0.09, 0, { sx: 0.07, sy: 0.07, sz: 0.07 });
+	}
 }
 
 // --- Pós-processamento: brilho, cor, vinheta
@@ -302,8 +304,8 @@ function dimensionar() {
 // --- Câmara isométrica
 const DIR = new THREE.Vector3(1, 1.32, 1).normalize(), foco = new THREE.Vector3(), raio = new THREE.Raycaster(), planoChao = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _p = new THREE.Vector3();
 function porCamara(dt) {
-	const estreito = L / A < 0.8 ? 1.22 : 1, d = cam.d * estreito; cam.treme = Math.max(0, cam.treme - dt * 1.4);
-	const q = cam.treme * cam.treme * 0.6; foco.set(cam.x * U, 0.6, cam.y * U); camara.position.copy(DIR).multiplyScalar(d).add(foco); camara.position.x += (Math.random() - 0.5) * q; camara.position.y += (Math.random() - 0.5) * q; camara.lookAt(foco);
+	const estreito = L / A < 0.8 ? 1.22 : 1, d = cam.d * estreito;
+	foco.set(cam.x * U, 0.6, cam.y * U); camara.position.copy(DIR).multiplyScalar(d).add(foco); camara.lookAt(foco);
 	// desloca a imagem para a zona livre entre os painéis
 	camara.setViewOffset(L, A, -cam.dx, -cam.dy, L, A); camara.updateMatrixWorld();
 }
@@ -312,7 +314,6 @@ function paraMundo(x, y) { raio.setFromCamera({ x: x / L * 2 - 1, y: 1 - y / A *
 
 // --- Um quadro
 const alvo3d = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.43, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })), eu3d = alvo3d.clone(); eu3d.material = alvo3d.material.clone(); cena.add(alvo3d, eu3d);
-const bola3d = Array.from({ length: 14 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial()); m.visible = false; cena.add(m); return m; });
 const aprendizes = {};
 let acesos = new Set(), acesosT = 0, quadroN = 0;
 function desenharCena(dt, agora) {
@@ -352,19 +353,18 @@ function desenharCena(dt, agora) {
 		b.dentro ? halo(b.x, b.y, b.z, b.pequeno ? 0.5 : 1.25, b.cor, 0.3 * tr) : halo(b.x, b.y, b.z, b.pequeno ? 0.7 : 2.1, b.cor, 0.34 * f * tr); if (b.f) fontes.push({ ...b, y: b.y + (b.sobe || 0), f: b.f * f * tr * (b.dentro && !b.chama ? forcaCandeeiros : 1), p: dd * (b.pequeno ? 2 : 1) });
 		if (b.chama && Math.random() < dt * 26 * b.chama) emitir(false, b.x + (Math.random() - 0.5) * 0.08, b.y - 0.08, b.z + (Math.random() - 0.5) * 0.08, 0, 0.8 + Math.random() * 0.5, 0, 0.4 + Math.random() * 0.25, 0.26 * (0.5 + b.chama * 0.5), Math.random() < 0.6 ? '#ff6a14' : '#ffb03a');
 	}
-	bola3d.forEach((m, i) => { const p = jogo.projeteis[i]; m.visible = !!p; if (!p) return; const fg = p.tipo === 'fogo', x = p.x * U, z = p.y * U; m.position.set(x, 0.85, z); m.material.color.set(fg ? '#ffb04a' : '#a04aff').multiplyScalar(5); halo(x, 0.85, z, fg ? 1.8 : 1.3, fg ? '#ff7a1c' : '#8a2aff', 0.9); fontes.push({ x, y: 1, z, r: 6, f: fg ? 14 : 7, cor: fg ? '#ff8a34' : '#9a4aff', p: -10 }); emitir(false, x, 0.85, z, (Math.random() - 0.5) * 0.6, 0.3, (Math.random() - 0.5) * 0.6, 0.35, 0.28, fg ? '#ff6a14' : '#7a2aff'); });
 	if (clarao.t > 0) { clarao.t -= dt; fontes.push({ x: clarao.x, y: 1.2, z: clarao.z, r: 9, f: clarao.f * Math.max(0, clarao.t * 3), cor: clarao.cor, p: -40 }); }
 	for (const [i, c] of jogo.carros.entries()) { const g = carros[i]; g.position.set(c.x * U, 0, c.y * U); g.rotation.y = -c.ang; const liga = c.rota || c.condutor; g.farol.color.setRGB(1, 0.9, 0.6).multiplyScalar(liga ? 0.5 + n * 5 : 0.3); if (liga && n > 0.2 && !dentroCripta && !casa) fontes.push({ x: c.x * U + Math.cos(c.ang) * 1.8, y: 0.8, z: c.y * U + Math.sin(c.ang) * 1.8, r: 5, f: 6 * n, cor: '#ffe0a0', p: Math.hypot(c.x * U - foco.x, c.y * U - foco.z) }); }
 	H.position.needsUpdate = H.cor4.needsUpdate = H.tam.needsUpdate = true; pHalo.geometry.setDrawRange(0, nh);
 	fontes.sort((a, b) => a.p - b.p); lampadas.forEach((l, i) => { const f = fontes[i]; if (!f) { l.intensity = 0; return; } l.position.set(f.x, f.y, f.z); l.color.set(f.cor); l.distance = f.r; l.intensity = f.f; });
 	if (h && !h.carro) { tocha.position.set(h.x * U + 0.75, 2.9, h.y * U + 1.05); tocha.intensity = dentroCripta ? 17 + Math.sin(t * 9) * 0.8 + Math.sin(t * 23) * 0.5 : casa ? 2 + n * 2 : n * (h.controlado ? 7 : 4); tocha.distance = dentroCripta ? 12 : 7; if (ALTA) { tocha.castShadow = true; tocha.shadow.needsUpdate = dentroCripta || quadroN < 3; tocha.shadow.intensity = 1; } } else tocha.intensity = 0;
 	// aprendizes ao balcão
-	for (const id in lojas) { const l = lojas[id], p = pontos.find(q => q.local === id && q.tipo === 'trabalho'), ver = l.aprendiz && lojaAberta(id) && !p.ocupante && !dentroCripta && (casa ? casa === id : jogo.alfa[id] < 0.97); if (ver && !aprendizes[id]) { aprendizes[id] = criarBoneco({ nome: id, g: 'o', camisa: '#8a7a5a', pele: '#e0b08c', cabelo: '#6b3a1e' }); vivos.add(aprendizes[id].raiz); } const b = aprendizes[id]; if (b) { b.raiz.visible = ver; if (ver) { b.raiz.position.set(p.x * U, 0, p.y * U); animarBoneco(b, { passo: 0, trabalha: true, morto: 0, golpe: 0, dorido: 0, carga: 0 }, t); } } }
+	for (const id in lojas) { const l = lojas[id], p = pontos.find(q => q.local === id && q.tipo === 'trabalho'), ver = l.aprendiz && lojaAberta(id) && !p.ocupante && !dentroCripta && (casa ? casa === id : jogo.alfa[id] < 0.97); if (ver && !aprendizes[id]) { aprendizes[id] = criarBoneco({ nome: id, g: 'o', camisa: '#8a7a5a', pele: '#e0b08c', cabelo: '#6b3a1e' }); vivos.add(aprendizes[id].raiz); } const b = aprendizes[id]; if (b) { b.raiz.visible = ver; if (ver) { b.raiz.position.set(p.x * U, 0, p.y * U); animarBoneco(b, { passo: 0, trabalha: true }, t); } } }
 	for (const a of aneis) if (a.t > 0) { a.t -= dt; const k = 1 - Math.max(0, a.t / a.t0), q = 0.2 + a.r * (1 - Math.pow(1 - k, 3)); a.scale.set(q, 1, q); a.material.opacity = 1 - k; a.visible = a.t > 0; }
 	for (const b of baus3d) b.t.rotation.x += ((b.b.aberto ? -1.7 : 0) - b.t.rotation.x) * Math.min(1, dt * 8);
 	// anéis debaixo de quem controlas e do alvo
 	eu3d.visible = !!h && !h.dorme && !h.carro; if (eu3d.visible) { eu3d.position.set(h.x * U, 0.07, h.y * U); eu3d.material.color.set(h === jogo.eu ? '#e0402a' : h.controlado ? '#8a4aff' : '#5ad0c0').multiplyScalar(1.4); eu3d.material.opacity = 0.75; }
-	const al = rato.alvo || jogo.alvo && jogo.alvo.o, mk = !al && jogo.modo === 'controlar' && h.destino; alvo3d.visible = !!(al || mk); if (al || mk) { const p = al || h.destino, q = al ? (al.b ? al.b.raio / 9 : 1.1) : 0.6 + Math.sin(t * 8) * 0.08; alvo3d.position.set(p.x * U, 0.08, p.y * U); alvo3d.scale.set(q, 1, q); alvo3d.material.color.set(al && al.b ? '#ff3a24' : '#e8c566').multiplyScalar(1.5); alvo3d.material.opacity = 0.85; }
+	const al = rato.alvo || jogo.alvo && jogo.alvo.o, mk = !al && jogo.modo === 'controlar' && h.destino; alvo3d.visible = !!(al || mk); if (al || mk) { const p = al || h.destino, q = al ? 1.1 : 0.6 + Math.sin(t * 8) * 0.08; alvo3d.position.set(p.x * U, 0.08, p.y * U); alvo3d.scale.set(q, 1, q); alvo3d.material.color.set('#e8c566').multiplyScalar(1.5); alvo3d.material.opacity = 0.85; }
 	if (dentroCripta && Math.random() < dt * 6) emitir(false, foco.x + (Math.random() - 0.5) * 14, Math.random() * 1.5, foco.z + (Math.random() - 0.5) * 14, 0.1, 0.12, 0.05, 4, 0.05, '#a89a80', 0, 0.5);
 	else if (casa) { // pó na luz da janela, vapor das panelas e do café
 		const i = interior(casa); if (n < 0.6) for (const s of i.sol) if (Math.random() < dt * 5) emitir(false, s.x + (Math.random() - 0.5) * 0.9, s.y + (Math.random() - 0.5) * 1.2, s.z + (Math.random() - 0.5) * 0.9, 0.03, -0.02, 0.04, 4, 0.032, '#ffe6c0', 0, 0.55); for (const v of i.vapor) if (Math.random() < dt * 7) emitir(true, v.x + (Math.random() - 0.5) * 0.06, v.y, v.z, 0.02, 0.32, 0.02, 1.5, 0.17, '#d8d4cc', -0.02, 0.13);
@@ -379,7 +379,7 @@ function desenharCena(dt, agora) {
 // --- Retratos: cada cara é desenhada uma vez e guardada
 function fazerRetrato(d, w = 96, h = 112, inteiro = false) {
 	const c = document.createElement('canvas'), k = 2; c.width = w; c.height = h; const b = criarBoneco(d), sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(24, w / h, 0.1, 10), rt = new THREE.WebGLRenderTarget(w * k, h * k, { type: THREE.UnsignedByteType, samples: 4 });
-	animarBoneco(b, { passo: 0, morto: 0, golpe: 0, dorido: 0, carga: 0 }, 0); b.raiz.rotation.y = 0.35; b.cabeca.rotation.y = -0.05; sc.add(b.raiz); sc.background = new THREE.Color('#1a1210'); const l1 = new THREE.DirectionalLight('#ffd9a8', 3.4), l2 = new THREE.DirectionalLight('#5a7ac0', 1.8); l1.position.set(1.5, 1.6, 2); l2.position.set(-2, 1.4, -0.6); sc.add(l1, l2, new THREE.HemisphereLight('#8a8aa0', '#3a2a20', 1.1));
+	animarBoneco(b, { passo: 0 }, 0); b.raiz.rotation.y = 0.35; b.cabeca.rotation.y = -0.05; sc.add(b.raiz); sc.background = new THREE.Color('#1a1210'); const l1 = new THREE.DirectionalLight('#ffd9a8', 3.4), l2 = new THREE.DirectionalLight('#5a7ac0', 1.8); l1.position.set(1.5, 1.6, 2); l2.position.set(-2, 1.4, -0.6); sc.add(l1, l2, new THREE.HemisphereLight('#8a8aa0', '#3a2a20', 1.1));
 	const y = 1.33 * b.raiz.scale.y; cm.position.set(0, y + 0.06, 1.75); cm.lookAt(0, y, 0); if (inteiro) { cm.position.set(0, 1.1, 4.7); cm.lookAt(0, 0.9, 0); } render.setRenderTarget(rt); render.render(sc, cm); const px = new Uint8Array(w * k * h * k * 4); render.readRenderTargetPixels(rt, 0, 0, w * k, h * k, px); render.setRenderTarget(null);
 	const g = c.getContext('2d'), im = g.createImageData(w, h), srgb = v => { v /= 255; return 255 * (v < 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055); };
 	for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let q = 0; q < 3; q++) { let s = 0; for (let a = 0; a < k; a++) for (let e = 0; e < k; e++) s += px[(((h - 1 - j) * k + a) * w * k + i * k + e) * 4 + q]; im.data[(j * w + i) * 4 + q] = srgb(s / k / k); im.data[(j * w + i) * 4 + 3] = 255; }
